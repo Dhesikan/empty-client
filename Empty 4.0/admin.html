@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title> Empty Admin Panel</title>
+    <link rel="icon" type="image/png" href="logo-removebg-preview (1).png">
+<link rel="apple-touch-icon" href="logo-removebg-preview (1).png">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: radial-gradient(circle at 10% 20%, #0a0f1c, #030614);
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            color: #ffffff;
+        }
+
+        @keyframes spin-slow { 100% { transform: rotate(360deg); } }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px) scale(0.9); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        @keyframes realtime-flash { 0%,100% { background-color: transparent; } 50% { background-color: rgba(34, 197, 94, 0.2); } }
+        
+        .e-neon-loader { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; margin-bottom: 1rem; }
+        .e-neon-loader .neon-letter { font-size: 55px; font-weight: 800; color: #38bdf8; animation: neon-flicker 1.5s step-end infinite; text-shadow: 0 0 5px #38bdf8, 0 0 10px #38bdf8; position: relative; display: inline-block; }
+        @keyframes neon-flicker { 0%,100%{opacity:1;text-shadow:0 0 5px #38bdf8,0 0 10px #38bdf8} 25%{opacity:0.7} 50%{opacity:0.9} 75%{opacity:0.6} }
+
+        .endless-loader { position: relative; width: 50px; height: 50px; margin: 0 auto; }
+        .endless-loader .loop { position: absolute; width: 100%; height: 100%; border: 2px solid transparent; border-top-color: #38bdf8; border-right-color: #a78bfa; border-radius: 50%; animation: loop-spin 1s linear infinite; }
+        @keyframes loop-spin { 100% { transform: rotate(360deg); } }
+
+        .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.6s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .password-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(2, 6, 23, 0.98); backdrop-filter: blur(12px);
+            display: flex; align-items: center; justify-content: center; z-index: 10000;
+        }
+        .password-card {
+            background: rgba(30, 41, 59, 0.9); backdrop-filter: blur(20px); padding: 2rem; border-radius: 1.5rem;
+            width: 90%; max-width: 400px; text-align: center; border: 1px solid rgba(56, 189, 248, 0.3); animation: fadeInUp 0.5s ease;
+        }
+        .password-card h2 { background: linear-gradient(135deg, #38bdf8, #a78bfa); -webkit-background-clip: text; background-clip: text; color: transparent; font-size: 1.3rem; }
+        .password-card p { color: #ffffff; font-size: 0.8rem; margin-bottom: 1.2rem; }
+        .password-input { background: #0f172a; border: 1px solid #334155; padding: 0.8rem 1rem; border-radius: 0.75rem; color: white; width: 100%; margin: 1rem 0; font-size: 0.9rem; }
+        .password-input:focus { outline: none; border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56,189,248,0.2); }
+        .login-btn { background: linear-gradient(135deg, #3b82f6, #2563eb); width: 100%; padding: 0.8rem; border-radius: 0.75rem; font-weight: bold; border: none; color: white; cursor: pointer; font-size: 0.9rem; transition: all 0.3s; }
+        .login-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px -5px #3b82f6; }
+        .encryption-badge { display: inline-flex; align-items: center; gap: 5px; background: #10b981; color: white; padding: 0.2rem 0.6rem; border-radius: 1rem; font-size: 0.6rem; margin-top: 0.8rem; }
+        .error-msg { color: #ef4444; font-size: 0.75rem; margin-top: 0.5rem; }
+
+        .admin-panel { display: none; min-height: 100vh; }
+        .app-container { display: flex; min-height: 100vh; }
+
+        .sidebar {
+            width: 280px; background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(12px);
+            border-right: 1px solid rgba(56, 189, 248, 0.15); position: fixed; height: 100vh; overflow-y: auto; z-index: 10;
+        }
+        .sidebar-logo { padding: 1.5rem; border-bottom: 1px solid #334155; margin-bottom: 1rem; }
+        .sidebar-logo h2 { background: linear-gradient(135deg, #38bdf8, #c084fc); -webkit-background-clip: text; background-clip: text; color: transparent; font-size: 1.6rem; }
+        .sidebar-logo p { font-size: 0.65rem; color: #94a3b8; margin-top: 0.3rem; }
+        .nav-section { padding: 0 1rem; margin-bottom: 1rem; }
+        .nav-section-title { font-size: 0.65rem; text-transform: uppercase; color: #94a3b8; letter-spacing: 1px; padding: 0.5rem 0.8rem; margin-bottom: 0.5rem; }
+        
+        .nav-item {
+            display: flex; align-items: center; gap: 12px; padding: 0.7rem 1rem; margin: 0.2rem 0;
+            border-radius: 12px; color: #ffffff; transition: all 0.3s ease; cursor: pointer;
+        }
+        .nav-item:hover { background: rgba(56, 189, 248, 0.2); color: #38bdf8; transform: translateX(4px); }
+        .nav-item.active { background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(192, 132, 252, 0.1)); color: #38bdf8; border-left: 4px solid #38bdf8; font-weight: 600; }
+        .nav-item i { width: 24px; font-size: 1.2rem; }
+        
+        .sidebar-footer { position: absolute; bottom: 1rem; left: 0; right: 0; padding: 1rem; text-align: center; font-size: 0.65rem; color: #94a3b8; border-top: 1px solid #334155; }
+
+        .main-content { flex: 1; margin-left: 280px; padding: 1.5rem; }
+        .top-bar {
+            background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(12px); border-radius: 1.5rem;
+            padding: 0.8rem 1.5rem; margin-bottom: 1.5rem; display: flex; justify-content: space-between;
+            align-items: center; flex-wrap: wrap; gap: 1rem; border: 1px solid rgba(56, 189, 248, 0.2);
+        }
+        .page-title h2 { font-size: 1.2rem; font-weight: 600; color: #ffffff; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .status-badge { display: inline-flex; align-items: center; gap: 8px; padding: 0.3rem 1rem; border-radius: 2rem; font-size: 0.7rem; background: #0f172a; border: 1px solid #334155; color: #ffffff; }
+        .online-dot { width: 8px; height: 8px; background: #10b981; border-radius: 50%; animation: pulse 1.5s infinite; }
+        .realtime-badge { background: #10b981; color: white; padding: 0.3rem 1rem; border-radius: 2rem; font-size: 0.7rem; font-weight: bold; display: inline-flex; align-items: center; gap: 6px; animation: pulse 2s infinite; }
+        .logout-btn { background: #334155; padding: 0.5rem 1.2rem; border-radius: 2rem; cursor: pointer; border: none; color: white; display: flex; align-items: center; gap: 8px; transition: all 0.3s; font-size: 0.8rem; }
+        .logout-btn:hover { background: #ef4444; transform: translateY(-2px); }
+
+        .card { background: rgba(30, 41, 59, 0.6); backdrop-filter: blur(8px); border-radius: 1.5rem; padding: 1.5rem; margin-bottom: 1.5rem; border: 1px solid rgba(56, 189, 248, 0.15); }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.2rem; margin-bottom: 1.5rem; }
+        .input-group { display: flex; flex-direction: column; gap: 0.5rem; }
+        .input-group label { font-size: 0.7rem; text-transform: uppercase; color: #94a3b8; font-weight: 600; letter-spacing: 0.5px; }
+        .input-group input, .input-group textarea { background: #0f172a; border: 1px solid #334155; padding: 0.8rem 1rem; border-radius: 1rem; color: white; font-size: 0.9rem; width: 100%; transition: all 0.3s; }
+        .input-group input:focus, .input-group textarea:focus { outline: none; border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56,189,248,0.2); }
+        .input-group textarea { resize: vertical; min-height: 80px; }
+
+        .upload-zone { background: #0f172a; border: 2px dashed #334155; border-radius: 1rem; padding: 1rem; transition: all 0.3s; cursor: pointer; }
+        .upload-zone:hover { border-color: #38bdf8; background: #1e293b; transform: translateY(-2px); }
+        .upload-label { display: flex; align-items: center; gap: 8px; color: #ffffff; font-size: 0.8rem; margin-bottom: 0.5rem; cursor: pointer; }
+        .upload-label i { font-size: 1rem; color: #38bdf8; }
+        .upload-hint { font-size: 0.65rem; color: #94a3b8; margin-top: 5px; display: flex; align-items: center; gap: 5px; }
+        
+        .screenshots-grid { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 15px; }
+        .screenshot-item { position: relative; width: 80px; height: 80px; border-radius: 12px; overflow: hidden; border: 2px solid #334155; background: #0f172a; transition: all 0.2s; }
+        .screenshot-item:hover { transform: scale(1.05); border-color: #38bdf8; }
+        .screenshot-item img { width: 100%; height: 100%; object-fit: cover; }
+        .remove-screenshot { position: absolute; top: -8px; right: -8px; background: #dc2626; color: white; border-radius: 50%; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 11px; cursor: pointer; transition: all 0.2s; z-index: 10; }
+        .remove-screenshot:hover { transform: scale(1.1); background: #ef4444; }
+
+        .btn { padding: 0.7rem 1.5rem; border-radius: 2rem; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; border: none; transition: all 0.3s; font-size: 0.85rem; }
+        .btn-primary { background: linear-gradient(135deg, #3b82f6, #2563eb); color: white; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px -5px #3b82f6; }
+        .btn-secondary { background: #334155; color: white; }
+        .btn-secondary:hover { background: #475569; transform: translateY(-2px); }
+        .btn-danger { background: #dc2626; color: white; }
+        .btn-danger:hover { background: #b91c1c; transform: translateY(-2px); }
+
+        .table-wrapper { overflow-x: auto; border-radius: 1rem; }
+        .client-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; min-width: 500px; }
+        .client-table th { text-align: left; padding: 1rem; background: #0f172a; border-bottom: 2px solid #334155; color: #05ff87; font-weight: 600; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; }
+        .client-table td { padding: 1rem; border-bottom: 1px solid #1e293b; color: #ffffff; vertical-align: middle; }
+        .client-table tbody tr { transition: background 0.2s; }
+        .client-table tbody tr:hover { background: rgba(56, 189, 248, 0.08); }
+        
+        .thumb-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+        .thumb-img { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; cursor: pointer; border: 1px solid #475569; transition: all 0.2s; }
+        .thumb-img:hover { transform: scale(1.1); border-color: #38bdf8; }
+        
+        .action-icons { display: flex; gap: 12px; align-items: center; }
+        .action-icons i { font-size: 1.1rem; cursor: pointer; padding: 6px; border-radius: 8px; transition: all 0.2s; color: #94a3b8; }
+        .action-icons i:hover { color: #38bdf8; transform: scale(1.15); background: rgba(56,189,248,0.15); }
+        .action-icons .fa-trash-alt:hover { color: #ef4444; background: rgba(239,68,68,0.15); }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+        .stat-card { background: rgba(30, 41, 59, 0.6); border-radius: 1rem; padding: 1.2rem; text-align: center; border: 1px solid rgba(56, 189, 248, 0.15); transition: all 0.3s ease; cursor: pointer; }
+        .stat-card:hover { transform: translateY(-4px); border-color: #38bdf8; background: rgba(56,189,248,0.1); }
+        .stat-card i { font-size: 2rem; color: #38bdf8; margin-bottom: 0.5rem; display: inline-block; transition: transform 0.3s; }
+        .stat-card:hover i { transform: scale(1.1); }
+        .stat-card h3 { font-size: 1.8rem; font-weight: 700; margin-bottom: 0.25rem; }
+        .stat-card p { font-size: 0.7rem; color: #94a3b8; }
+
+        .edit-mode-badge { background: #eab308; color: #0f172a; padding: 4px 12px; border-radius: 20px; font-size: 0.7rem; font-weight: bold; display: inline-block; margin-left: 12px; vertical-align: middle; }
+        .form-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(56,189,248,0.1); }
+
+        .toast { position: fixed; bottom: 25px; right: 25px; background: #10b981; color: #0f172a; padding: 12px 24px; border-radius: 50px; font-weight: 600; font-size: 0.85rem; z-index: 1100; animation: slideIn 0.3s ease; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+        .toast.error { background: #ef4444; color: white; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.95); align-items: center; justify-content: center; z-index: 2000; }
+        .modal-content img { max-width: 90vw; max-height: 85vh; border-radius: 1rem; }
+        .close-modal { position: absolute; top: 25px; right: 35px; color: white; font-size: 2rem; cursor: pointer; transition: transform 0.2s; }
+        .close-modal:hover { transform: scale(1.2); color: #ef4444; }
+
+        .page { display: none; animation: pageFade 0.3s ease; }
+        .page.active-page { display: block; }
+        @keyframes pageFade { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .loading-container { display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 3rem; text-align: center; }
+
+        .firebase-badge { background: #ff6b35; color: white; padding: 0.25rem 0.8rem; border-radius: 2rem; font-size: 0.65rem; display: inline-flex; align-items: center; gap: 6px; animation: pulseGlow 2s infinite; }
+        @keyframes pulseGlow { 0%,100% { opacity: 1; box-shadow: 0 0 0 0 rgba(255,107,53,0.4); } 50% { opacity: 0.8; box-shadow: 0 0 0 5px rgba(255,107,53,0); } }
+        
+        .realtime-flash { animation: realtime-flash 0.5s ease-in-out; }
+
+        @media (max-width: 768px) {
+            .sidebar { width: 80px; }
+            .sidebar .sidebar-logo p, .sidebar .nav-section-title, .sidebar .nav-item span, .sidebar-footer { display: none; }
+            .sidebar .nav-item { justify-content: center; }
+            .main-content { margin-left: 80px; }
+            .form-grid { grid-template-columns: 1fr; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+<!-- PASSWORD OVERLAY -->
+<div id="passwordOverlay" class="password-overlay">
+    <div class="password-card">
+        <div class="e-neon-loader">
+            <div class="neon-letter">E</div>
+            <div class="neon-text">SECURE ADMIN</div>
+        </div>
+        <p style="color:whitesmoke;">Enter encrypted password to access admin panel</p>
+        <input type="password" id="passwordInput" class="password-input" placeholder="Enter password" autofocus>
+        <button id="loginBtn" class="login-btn"><i class="fas fa-unlock-alt"></i> Unlock Panel</button>
+        <div id="loginError" class="error-msg"></div>
+        <div class="encryption-badge"><i class="fas fa-shield-alt"></i>  Encrypted</div>
+    </div>
+</div>
+
+<!-- ADMIN PANEL -->
+<div id="adminPanel" class="admin-panel">
+    <div class="app-container">
+        <div class="sidebar">
+            <div class="sidebar-logo">
+                <h2><i class="fas fa-crown"></i> Empty Admin</h2>
+                <p>Firebase Realtime Panel</p>
+            </div>
+            
+            <div class="nav-section">
+                <div class="nav-section-title">MAIN</div>
+                <div class="nav-item active" data-page="dashboard"><i class="fas fa-tachometer-alt"></i><span>Dashboard</span></div>
+                <div class="nav-item " data-page="regular-clients"><i class="fas fa-users"></i><span>Regular Clients</span></div>
+                <div class="nav-item  "data-page="instagram-clients"><i class="fab fa-instagram"></i><span>Instagram Clients</span></div>
+                <div class="nav-item " data-page="add-regular"><i class="fas fa-user-plus"></i><span>Add Regular</span></div>
+                <div class="nav-item " data-page="add-instagram"><i class="fab fa-instagram"></i><span>Add Instagram</span></div>
+                <div class="nav-item " data-page="authorized-emails"><i class="fas fa-envelope"></i><span>Authorized Emails</span></div>
+                <div class="nav-item " data-page="login-history"><i class="fas fa-history"></i><span>Login History 🔴 LIVE</span></div>
+            </div>
+            <div class="sidebar-footer"><i class="fas fa-fire"></i> Firebase Realtime Sync</div>
+        </div>
+
+        <div class="main-content">
+            <div class="top-bar">
+                <div class="page-title"><h2 id="pageTitle">Dashboard <span class="firebase-badge"><i class="fas fa-fire"></i> FIREBASE REALTIME</span></h2></div>
+                <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+                    <div class="realtime-badge"><i class="fas fa-broadcast-tower"></i> Live Sync Active</div>
+                    <div class="status-badge"><span class="online-dot"></span><span id="connectionStatus">Firebase Connected</span></div>
+                    <button id="logoutBtn" class="logout-btn"><i class="fas fa-sign-out-alt"></i> Logout</button>
+                </div>
+            </div>
+
+            <!-- DASHBOARD -->
+            <div id="dashboardPage" class="page active-page">
+                <div class="stats-grid">
+                    <div class="stat-card"><i class="fas fa-users"></i><h3 id="statTotalRegular">0</h3><p>Regular Clients</p></div>
+                    <div class="stat-card"><i class="fab fa-instagram"></i><h3 id="statTotalInstagram">0</h3><p>Instagram Clients</p></div>
+                    <div class="stat-card"><i class="fas fa-image"></i><h3 id="statTotalMedia">0</h3><p>Total Media Files</p></div>
+                    <div class="stat-card"><i class="fas fa-university"></i><h3 id="statTotalColleges">0</h3><p>Unique Colleges</p></div>
+                    <div class="stat-card"><i class="fas fa-history"></i><h3 id="statTotalLogins">0</h3><p>Total Logins</p></div>
+                </div>
+                <div class="card">
+                    <h3 style="margin-bottom: 1rem;"><i class="fas fa-chart-line"></i> Firebase Admin Dashboard</h3>
+                    <p style="color: #ffffff; margin-bottom: 0.5rem;">✅ <strong>REAL-TIME SYNC ACTIVE</strong> - Changes appear instantly on Client Portal</p>
+                    <p style="color: #ffffff; margin-bottom: 0.5rem;">✅ <strong>LOGIN HISTORY IS REAL-TIME</strong> - See login attempts as they happen!</p>
+                    <p style="color: #22c55e;">✅ Multiple image upload supported (Ctrl+Click to select multiple)</p>
+                </div>
+            </div>
+
+            <!-- REGULAR CLIENTS TABLE -->
+            <div id="regularClientsPage" class="page">
+                <div class="card" style="padding: 0; overflow: hidden;">
+                    <div style="padding: 1rem 1.5rem; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                        <h3><i class="fas fa-database"></i> Regular Clients <span id="regularCountBadge" style="font-size:0.7rem; color:#94a3b8;"></span></h3>
+                        <button id="deleteAllRegularBtn" class="btn btn-danger" style="padding:0.5rem 1rem; font-size:0.75rem;"><i class="fas fa-trash-alt"></i> Delete All</button>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="client-table">
+                            <thead><tr><th>Name</th><th>App ID</th><th>Contact</th><th>College</th><th>Registered Date</th><th>Media</th><th style="text-align: center;">Actions</th></tr></thead>
+                            <tbody id="regularTableBody"><tr><td colspan="7" class="loading-container"><div class="endless-loader"><div class="loop"></div></div><p style="margin-top:10px;">Loading regular clients...</p></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- INSTAGRAM CLIENTS TABLE -->
+            <div id="instagramClientsPage" class="page">
+                <div class="card" style="padding: 0; overflow: hidden;">
+                    <div style="padding: 1rem 1.5rem; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                        <h3><i class="fab fa-instagram"></i> Instagram Clients <span id="instagramCountBadge" style="font-size:0.7rem; color:#94a3b8;"></span></h3>
+                        <button id="deleteAllInstagramBtn" class="btn btn-danger" style="padding:0.5rem 1rem; font-size:0.75rem;"><i class="fas fa-trash-alt"></i> Delete All</button>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="client-table">
+                            <thead><tr><th>Name</th><th>App ID</th><th>Instagram ID</th><th>Contact</th><th>College</th><th>Registered Date</th><th>Media</th><th style="text-align: center;">Actions</th></tr></thead>
+                            <tbody id="instagramTableBody"><tr><td colspan="8" class="loading-container"><div class="endless-loader"><div class="loop"></div></div><p style="margin-top:10px;">Loading Instagram clients...</p></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ADD REGULAR CLIENT -->
+            <div id="addRegularPage" class="page">
+                <div class="card">
+                    <h3><i class="fas fa-user-plus"></i> Add Regular Client <span id="regularEditBadge" class="edit-mode-badge" style="display:none;">EDIT MODE</span></h3>
+                    <div class="form-grid">
+                        <div class="input-group"><label>Client Name *</label><input type="text" id="regularName" placeholder="e.g., Aarav Sharma"></div>
+                        <div class="input-group"><label>App ID *</label><input type="text" id="regularAppId" placeholder="APP-XXXX"></div>
+                        <div class="input-group"><label>Contact Number *</label><input type="text" id="regularContact" placeholder="+91 9876543210"></div>
+                        <div class="input-group"><label>College Name</label><input type="text" id="regularCollege" placeholder="University / Institute"></div>
+                        <div class="input-group"><label>Registered Date</label><input type="date" id="regularDate"></div>
+                        <div class="input-group"><label>Screenshots</label>
+                            <div class="upload-zone"><div class="upload-label"><i class="fas fa-cloud-upload-alt"></i><span>Click to select images (multiple allowed)</span></div>
+                            <input type="file" id="regularScreenshots" accept="image/*" multiple style="display: none;">
+                            <div class="upload-hint"><i class="fas fa-info-circle"></i> Ctrl+Click to select multiple images</div>
+                            <div id="regularScreenshotsPreview" class="screenshots-grid"></div></div>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button id="cancelRegularEdit" class="btn btn-secondary" style="display:none;">Cancel</button>
+                        <button id="resetRegularBtn" class="btn btn-secondary">Reset</button>
+                        <button id="saveRegularBtn" class="btn btn-primary">Save Regular Client</button>
+                    </div>
+                    <input type="hidden" id="regularEditId">
+                </div>
+            </div>
+
+            <!-- ADD INSTAGRAM CLIENT -->
+            <div id="addInstagramPage" class="page">
+                <div class="card">
+                    <h3><i class="fab fa-instagram"></i> Add Instagram Client <span id="instagramEditBadge" class="edit-mode-badge" style="display:none;">EDIT MODE</span></h3>
+                    <div class="form-grid">
+                        <div class="input-group"><label>Client Name *</label><input type="text" id="instagramName" placeholder="e.g., John Doe"></div>
+                        <div class="input-group"><label>App ID *</label><input type="text" id="instagramAppId" placeholder="APP-XXXX"></div>
+                        <div class="input-group"><label>Instagram ID *</label><input type="text" id="instagramId" placeholder="@username"></div>
+                        <div class="input-group"><label>Contact Number *</label><input type="text" id="instagramContact" placeholder="+91 9876543210"></div>
+                        <div class="input-group"><label>College Name</label><input type="text" id="instagramCollege" placeholder="University / Institute"></div>
+                        <div class="input-group"><label>Registered Date</label><input type="date" id="instagramDate"></div>
+                        <div class="input-group"><label>Instagram Post Links</label><textarea id="instagramPostLinks" rows="2" placeholder="https://www.instagram.com/p/xxx"></textarea></div>
+                        <div class="input-group"><label>Screenshots</label>
+                            <div class="upload-zone"><div class="upload-label"><i class="fas fa-cloud-upload-alt"></i><span>Click to select images (multiple allowed)</span></div>
+                            <input type="file" id="instagramScreenshots" accept="image/*" multiple style="display: none;">
+                            <div class="upload-hint"><i class="fas fa-info-circle"></i> Ctrl+Click to select multiple images</div>
+                            <div id="instagramScreenshotsPreview" class="screenshots-grid"></div></div>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button id="cancelInstagramEdit" class="btn btn-secondary" style="display:none;">Cancel</button>
+                        <button id="resetInstagramBtn" class="btn btn-secondary">Reset</button>
+                        <button id="saveInstagramBtn" class="btn btn-primary">Save Instagram Client</button>
+                    </div>
+                    <input type="hidden" id="instagramEditId">
+                </div>
+            </div>
+
+            <!-- AUTHORIZED EMAILS - FIXED SECTION -->
+            <div id="authorizedEmailsPage" class="page">
+                <div class="card">
+                    <h3><i class="fas fa-envelope"></i> Authorized Emails for OTP</h3>
+                    <p style="color: #94a3b8; margin-bottom: 1rem; font-size: 0.85rem;">Add emails that can receive OTP to access Client Portal (3-Layer Authentication)</p>
+                    
+                    <!-- Add Email Form -->
+                    <div style="display: flex; gap: 10px; margin-bottom: 1.5rem; flex-wrap: wrap; align-items: center;">
+                        <input type="email" id="authEmailInput" placeholder="user@example.com" 
+                               style="flex: 1; min-width: 250px; background: #0f172a; border: 1px solid #334155; padding: 0.8rem 1rem; border-radius: 0.75rem; color: white; font-size: 0.9rem;">
+                        <button id="addAuthEmailBtn" class="btn btn-primary" style="padding: 0.8rem 1.5rem;">
+                            <i class="fas fa-plus"></i> Add Email
+                        </button>
+                    </div>
+                    
+                    <!-- Emails Table -->
+                    <div class="table-wrapper">
+                        <table class="client-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 70%;">📧 Authorized Emails</th>
+                                    <th style="width: 30%; text-align: center;">⚡ Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="authEmailsTable">
+                                <tr>
+                                    <td colspan="2" class="loading-container">
+                                        <div class="endless-loader"><div class="loop"></div><div class="loop"></div><div class="loop"></div></div>
+                                        <p style="margin-top: 10px;">Loading authorized emails...</p>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LOGIN HISTORY - REAL-TIME PAGE -->
+            <div id="loginHistoryPage" class="page">
+                <div class="card" style="padding: 0; overflow: hidden;">
+                    <div style="padding: 1rem 1.5rem; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                        <h3><i class="fas fa-history"></i> Login History <span style="font-size:0.7rem; background: #22c55e; color: #0f172a; padding: 0.2rem 0.6rem; border-radius: 1rem;"><i class="fas fa-broadcast-tower"></i> REAL-TIME LIVE</span></h3>
+                        <button id="clearHistoryBtn" class="btn btn-danger" style="padding:0.5rem 1rem; font-size:0.75rem;"><i class="fas fa-trash-alt"></i> Clear All</button>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="client-table">
+                            <thead>
+                                <tr><th style="width:170px;">Date & Time</th><th style="width:160px;">Status & Stage</th><th style="width:220px;">Email & IP</th><th style="width:100px;">Browser</th><th>User Agent</th></tr>
+                            </thead>
+                            <tbody id="historyTableBody">
+                                <tr><td colspan="5" class="loading-container"><div class="endless-loader"><div class="loop"></div><div class="loop"></div><div class="loop"></div></div><p style="margin-top:10px;">Loading login history...</p></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- IMAGE MODAL -->
+<div id="imageModal" class="modal"><span class="close-modal">&times;</span><div class="modal-content"><img id="modalImage" src=""></div></div>
+
+<script>
+    // ============ FIREBASE CONFIGURATION ============
+    const firebaseConfig = {
+        apiKey: "AIzaSyAFfvPcJoEQX5dXz-ydiZeNYzMWyKRL4v4",
+        authDomain: "clientportal-ac73d.firebaseapp.com",
+        projectId: "clientportal-ac73d",
+        storageBucket: "clientportal-ac73d.firebasestorage.app",
+        messagingSenderId: "128645562994",
+        appId: "1:128645562994:web:dcfcda9fab344c47c678eb"
+    };
+    
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    
+    // ============ CONSTANTS ============
+    const ENCRYPTED_ADMIN_PASSWORD = "6fc7f79404f760092294a648e99147b9fa8f328474bc7cc6c6315240210b1c41";
+    
+    // Data stores
+    let regularClients = [];
+    let instagramClients = [];
+    let loginHistory = [];
+    let authorizedEmails = [];
+    let currentRegularEditId = null;
+    let currentInstagramEditId = null;
+    let regularTempFiles = [], regularExistingScreenshots = [];
+    let instagramTempFiles = [], instagramExistingScreenshots = [];
+    let unsubscribeRegular = null;
+    let unsubscribeInstagram = null;
+    let unsubscribeHistory = null;
+    let unsubscribeEmails = null;
+    
+    // Helper functions
+    function escapeHtml(str) { if (!str) return ''; return str.replace(/[&<>]/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' }[m])); }
+    function formatDate(dateStr) { if (!dateStr) return 'Not set'; return new Date(dateStr).toLocaleDateString(); }
+    
+    function showToast(msg, isError = false) {
+        const t = document.createElement('div');
+        t.className = `toast ${isError ? 'error' : ''}`;
+        t.innerHTML = `<i class="fas ${isError ? 'fa-exclamation-triangle' : 'fa-check-circle'}"></i> ${msg}`;
+        document.body.appendChild(t);
+        setTimeout(() => t.remove(), 3000);
+    }
+    
+    function fileToBase64(file) {
+        return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = e => resolve(e.target.result);
+            reader.readAsDataURL(file);
+        });
+    }
+    
+    async function convertFiles(files) {
+        let arr = [];
+        for (let f of files) if (f.type.startsWith('image/')) arr.push(await fileToBase64(f));
+        return arr;
+    }
+    
+    // ============ CREATE SAMPLE DATA IF NEEDED ============
+    async function createSampleDataIfNeeded() {
+        try {
+            // Check regular clients
+            const regularSnapshot = await db.collection('regularClients').limit(1).get();
+            if (regularSnapshot.empty) {
+                await db.collection('regularClients').add({
+                    name: "Rahul Sharma", appId: "APP-001", contact: "+91 9876543210",
+                    college: "IIT Delhi", screenshots: [],
+                    createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+                });
+                console.log("✅ Sample regular client added");
+            }
+            
+            // Check instagram clients
+            const instagramSnapshot = await db.collection('instagramClients').limit(1).get();
+            if (instagramSnapshot.empty) {
+                await db.collection('instagramClients').add({
+                    name: "Priya Patel", appId: "APP-002", instagramId: "@priyapatel",
+                    contact: "+91 9876543211", college: "MIT World Peace",
+                    postLinks: "https://www.instagram.com/p/example", screenshots: [],
+                    createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+                });
+                console.log("✅ Sample Instagram client added");
+            }
+            
+            // Check authorized emails
+            const emailsDoc = await db.collection('authorizedEmails').doc('emails').get();
+            if (!emailsDoc.exists) {
+                await db.collection('authorizedEmails').doc('emails').set({
+                    list: ["dhesikan08042005@gmail.com", "test@example.com"]
+                });
+                console.log("✅ Authorized emails added");
+            }
+        } catch (error) {
+            console.error("Error creating sample data:", error);
+        }
+    }
+    
+    // ============ FIREBASE REAL-TIME LISTENERS ============
+    function startFirebaseListeners() {
+        // Regular Clients
+        unsubscribeRegular = db.collection('regularClients').onSnapshot((snapshot) => {
+            regularClients = [];
+            snapshot.forEach(doc => regularClients.push({ id: doc.id, ...doc.data() }));
+            renderRegularTable();
+            updateStats();
+        });
+        
+        // Instagram Clients
+        unsubscribeInstagram = db.collection('instagramClients').onSnapshot((snapshot) => {
+            instagramClients = [];
+            snapshot.forEach(doc => instagramClients.push({ id: doc.id, ...doc.data() }));
+            renderInstagramTable();
+            updateStats();
+        });
+        
+        // Authorized Emails - FIXED
+        unsubscribeEmails = db.collection('authorizedEmails').doc('emails').onSnapshot((doc) => {
+            if (doc.exists) {
+                authorizedEmails = doc.data().list || [];
+                console.log("✅ Authorized emails loaded:", authorizedEmails);
+            } else {
+                authorizedEmails = [];
+                console.log("⚠️ No authorized emails document found");
+            }
+            renderAuthEmails();
+        }, (error) => {
+            console.error("Authorized emails error:", error);
+            renderAuthEmails();
+        });
+        
+        // LOGIN HISTORY - REAL-TIME LISTENER
+        unsubscribeHistory = db.collection('loginHistory')
+            .orderBy('timestamp', 'desc')
+            .limit(100)
+            .onSnapshot((snapshot) => {
+                console.log("🔄 Login history updated - Real-time!", snapshot.size, "records");
+                loginHistory = [];
+                snapshot.forEach(doc => {
+                    loginHistory.push({ id: doc.id, ...doc.data() });
+                });
+                renderHistoryTable();
+                document.getElementById('statTotalLogins').innerText = loginHistory.length;
+                
+                // Flash effect on new entries
+                const tableBody = document.getElementById('historyTableBody');
+                if (tableBody && snapshot.docChanges().length > 0) {
+                    tableBody.classList.add('realtime-flash');
+                    setTimeout(() => tableBody.classList.remove('realtime-flash'), 500);
+                    
+                    snapshot.docChanges().forEach(change => {
+                        if (change.type === 'added') {
+                            const newEntry = change.doc.data();
+                            console.log("📝 New login entry detected:", newEntry);
+                            showToast(`🔔 New login: ${newEntry.status || 'attempt'} from ${newEntry.email || 'unknown'}`, newEntry.status !== 'success');
+                        }
+                    });
+                }
+            }, (error) => {
+                console.error("Login history error:", error);
+            });
+    }
+    
+    // ============ RENDER FUNCTIONS ============
+    function renderRegularTable() {
+        const tbody = document.getElementById('regularTableBody');
+        if (!tbody) return;
+        if (!regularClients.length) {
+            tbody.innerHTML = '<tr><td colspan="7" class="loading-container"><i class="fas fa-database" style="font-size:2rem; color:#38bdf8; margin-bottom:0.5rem; display:block;"></i>No regular clients found</td></tr>';
+            return;
+        }
+        tbody.innerHTML = regularClients.map(c => `
+            <tr>
+                <td><strong>${escapeHtml(c.name)}</strong><br><span style="font-size:0.6rem; color:#94a3b8;">${c.id?.slice(-8)}</span></td>
+                <td><code style="color:#38bdf8;">${escapeHtml(c.appId)}</code></td>
+                <td>${escapeHtml(c.contact)}</td>
+                <td>${escapeHtml(c.college || '—')}</td>
+                <td>${c.registeredDate ? formatDate(c.registeredDate) : (c.createdAt ? formatDate(c.createdAt) : 'Not set')}</td>
+                <td><div class="thumb-group">${c.screenshots?.slice(0,2).map(ss => `<img src="${ss}" class="thumb-img" onclick="openModal(\'${ss}\')">`).join('') || '—'}${c.screenshots?.length > 2 ? `<span style="font-size:0.7rem; color:#94a3b8;">+${c.screenshots.length-2}</span>` : ''}</div></td>
+                <td class="action-icons"><i class="fas fa-edit" onclick="editRegularClient('${c.id}')" title="Edit"></i><i class="fas fa-trash-alt" onclick="deleteRegularClient('${c.id}')" title="Delete"></i></td>
+            </tr>
+        `).join('');
+    }
+    
+    function renderInstagramTable() {
+        const tbody = document.getElementById('instagramTableBody');
+        if (!tbody) return;
+        if (!instagramClients.length) {
+            tbody.innerHTML = '<tr><td colspan="8" class="loading-container"><i class="fab fa-instagram" style="font-size:2rem; color:#38bdf8; margin-bottom:0.5rem; display:block;"></i>No Instagram clients found</td></tr>';
+            return;
+        }
+        tbody.innerHTML = instagramClients.map(c => `
+            <tr>
+                <td><strong>${escapeHtml(c.name)}</strong><br><span style="font-size:0.6rem; color:#94a3b8;">${c.id?.slice(-8)}</span></td>
+                <td><code style="color:#38bdf8;">${escapeHtml(c.appId)}</code></td>
+                <td><code>${escapeHtml(c.instagramId)}</code></td>
+                <td>${escapeHtml(c.contact)}</td>
+                <td>${escapeHtml(c.college || '—')}</td>
+                <td>${c.registeredDate ? formatDate(c.registeredDate) : (c.createdAt ? formatDate(c.createdAt) : 'Not set')}</td>
+                <td><div class="thumb-group">${c.screenshots?.slice(0,2).map(ss => `<img src="${ss}" class="thumb-img" onclick="openModal(\'${ss}\')">`).join('') || '—'}${c.screenshots?.length > 2 ? `<span style="font-size:0.7rem; color:#94a3b8;">+${c.screenshots.length-2}</span>` : ''}</div></td>
+                <td class="action-icons"><i class="fas fa-edit" onclick="editInstagramClient('${c.id}')" title="Edit"></i><i class="fas fa-trash-alt" onclick="deleteInstagramClient('${c.id}')" title="Delete"></i></td>
+            </tr>
+        `).join('');
+    }
+    
+    // FIXED: Authorized Emails Render Function
+    function renderAuthEmails() {
+        const tbody = document.getElementById('authEmailsTable');
+        if (!tbody) return;
+        
+        if (!authorizedEmails || authorizedEmails.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="2" class="loading-container"><i class="fas fa-envelope" style="font-size:2rem; color:#38bdf8; margin-bottom:0.5rem; display:block;"></i>No authorized emails found.<br><span style="font-size:0.8rem;">Add emails above to allow client portal access.</span></td></tr>';
+            return;
+        }
+        
+        tbody.innerHTML = authorizedEmails.map((email, idx) => `
+            <tr>
+                <td><i class="fas fa-envelope" style="color: #38bdf8; margin-right: 10px;"></i> ${escapeHtml(email)}</td>
+                <td style="text-align: center;">
+                    <i class="fas fa-trash-alt" style="cursor: pointer; color: #ef4444; font-size: 1.1rem; padding: 5px; border-radius: 8px; transition: all 0.2s;" 
+                       onclick="removeAuthEmail(${idx})" 
+                       onmouseover="this.style.backgroundColor='rgba(239,68,68,0.2)'" 
+                       onmouseout="this.style.backgroundColor='transparent'"
+                       title="Remove email"></i>
+                </td>
+            </tr>
+        `).join('');
+    }
+    
+    function renderHistoryTable() {
+        const tbody = document.getElementById('historyTableBody');
+        if (!tbody) return;
+        
+        if (!loginHistory.length) {
+            tbody.innerHTML = '<tr><td colspan="5" class="loading-container"><i class="fas fa-history" style="font-size:2rem; color:#38bdf8; margin-bottom:0.5rem; display:block;"></i>No login history yet.<br><span style="font-size:0.8rem;">Login from Client Portal to see records here in real-time!</span></td></tr>';
+            return;
+        }
+        
+        tbody.innerHTML = loginHistory.map(h => `
+            <tr>
+                <td style="font-size:0.75rem;">${escapeHtml(h.date || h.timestamp || new Date(h.timestamp)?.toLocaleString() || 'Unknown')}</td>
+                <td><span style="color:${h.status === 'success' ? '#22c55e' : '#ef4444'}; font-weight:600;">${h.status === 'success' ? '✅' : '❌'} ${escapeHtml(h.status || 'unknown')}</span><br><span style="font-size:0.65rem; color:#94a3b8;">${escapeHtml(h.stage || '—')}</span></td>
+                <td><div style="color:#38bdf8; font-size:0.75rem;">${escapeHtml(h.email || '—')}</div><code style="font-size:0.65rem;">${escapeHtml(h.ip || '127.0.0.1')}</code></td>
+                <td><span style="background:#1e293b; padding:0.2rem 0.5rem; border-radius:0.5rem; font-size:0.7rem;">${escapeHtml(h.browser || '—')}</span></td>
+                <td style="font-size:0.65rem; color:#94a3b8; max-width:250px; overflow:hidden; text-overflow:ellipsis;">${escapeHtml((h.userAgent || '').substring(0, 60))}...</td>
+            </tr>
+        `).join('');
+    }
+    
+    function updateStats() {
+        document.getElementById('statTotalRegular').innerText = regularClients.length;
+        document.getElementById('statTotalInstagram').innerText = instagramClients.length;
+        
+        let media = 0;
+        regularClients.forEach(c => media += (c.screenshots?.length || 0));
+        instagramClients.forEach(c => media += (c.screenshots?.length || 0));
+        document.getElementById('statTotalMedia').innerText = media;
+        
+        const colleges = new Set([...regularClients, ...instagramClients].map(c => c.college).filter(c => c && c.trim()));
+        document.getElementById('statTotalColleges').innerText = colleges.size;
+        
+        document.getElementById('regularCountBadge').innerHTML = `(${regularClients.length} total)`;
+        document.getElementById('instagramCountBadge').innerHTML = `(${instagramClients.length} total)`;
+        document.getElementById('connectionStatus').innerHTML = 'Firebase Live ✅';
+    }
+    
+    // Set default dates
+    document.getElementById('regularDate').value = new Date().toISOString().split('T')[0];
+    document.getElementById('instagramDate').value = new Date().toISOString().split('T')[0];
+    
+    // ============ IMAGE UPLOAD HANDLERS ============
+    function setupUploadHandlers() {
+        const regularUploadZone = document.querySelector('#addRegularPage .upload-zone');
+        const regularFileInput = document.getElementById('regularScreenshots');
+        const instagramUploadZone = document.querySelector('#addInstagramPage .upload-zone');
+        const instagramFileInput = document.getElementById('instagramScreenshots');
+        
+        if (regularUploadZone && regularFileInput) {
+            regularUploadZone.addEventListener('click', () => regularFileInput.click());
+            regularFileInput.addEventListener('change', (e) => updateRegularPreview(e.target.files, regularExistingScreenshots));
+        }
+        if (instagramUploadZone && instagramFileInput) {
+            instagramUploadZone.addEventListener('click', () => instagramFileInput.click());
+            instagramFileInput.addEventListener('change', (e) => updateInstagramPreview(e.target.files, instagramExistingScreenshots));
+        }
+    }
+    
+    function updateRegularPreview(files, existing = []) {
+        const preview = document.getElementById('regularScreenshotsPreview');
+        if (!preview) return;
+        preview.innerHTML = '';
+        regularTempFiles = [];
+        regularExistingScreenshots = [...existing];
+        regularExistingScreenshots.forEach((url, idx) => {
+            const div = document.createElement('div');
+            div.className = 'screenshot-item';
+            div.innerHTML = `<img src="${url}"><div class="remove-screenshot" data-type="existing" data-index="${idx}">×</div>`;
+            preview.appendChild(div);
+        });
+        if (files && files.length) {
+            Array.from(files).forEach((file, idx) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const div = document.createElement('div');
+                    div.className = 'screenshot-item';
+                    div.innerHTML = `<img src="${e.target.result}"><div class="remove-screenshot" data-type="new" data-index="${idx}">×</div>`;
+                    preview.appendChild(div);
+                };
+                reader.readAsDataURL(file);
+                regularTempFiles.push(file);
+            });
+        }
+        attachRemoveEvents();
+    }
+    
+    function updateInstagramPreview(files, existing = []) {
+        const preview = document.getElementById('instagramScreenshotsPreview');
+        if (!preview) return;
+        preview.innerHTML = '';
+        instagramTempFiles = [];
+        instagramExistingScreenshots = [...existing];
+        instagramExistingScreenshots.forEach((url, idx) => {
+            const div = document.createElement('div');
+            div.className = 'screenshot-item';
+            div.innerHTML = `<img src="${url}"><div class="remove-screenshot" data-type="existing" data-index="${idx}">×</div>`;
+            preview.appendChild(div);
+        });
+        if (files && files.length) {
+            Array.from(files).forEach((file, idx) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const div = document.createElement('div');
+                    div.className = 'screenshot-item';
+                    div.innerHTML = `<img src="${e.target.result}"><div class="remove-screenshot" data-type="new" data-index="${idx}">×</div>`;
+                    preview.appendChild(div);
+                };
+                reader.readAsDataURL(file);
+                instagramTempFiles.push(file);
+            });
+        }
+        attachRemoveEvents();
+    }
+    
+    function attachRemoveEvents() {
+        document.querySelectorAll('.remove-screenshot').forEach(btn => {
+            btn.onclick = (e) => {
+                e.stopPropagation();
+                const type = btn.dataset.type;
+                const idx = parseInt(btn.dataset.index);
+                const isRegular = btn.closest('#regularScreenshotsPreview');
+                if (isRegular) {
+                    if (type === 'existing') {
+                        regularExistingScreenshots.splice(idx, 1);
+                        updateRegularPreview(null, regularExistingScreenshots);
+                    } else {
+                        regularTempFiles.splice(idx, 1);
+                        const dt = new DataTransfer();
+                        regularTempFiles.forEach(f => dt.items.add(f));
+                        document.getElementById('regularScreenshots').files = dt.files;
+                        updateRegularPreview(dt.files, regularExistingScreenshots);
+                    }
+                } else {
+                    if (type === 'existing') {
+                        instagramExistingScreenshots.splice(idx, 1);
+                        updateInstagramPreview(null, instagramExistingScreenshots);
+                    } else {
+                        instagramTempFiles.splice(idx, 1);
+                        const dt = new DataTransfer();
+                        instagramTempFiles.forEach(f => dt.items.add(f));
+                        document.getElementById('instagramScreenshots').files = dt.files;
+                        updateInstagramPreview(dt.files, instagramExistingScreenshots);
+                    }
+                }
+            };
+        });
+    }
+    
+    async function getRegularFinalScreenshots() {
+        let all = [...regularExistingScreenshots];
+        if (regularTempFiles.length) all.push(...(await convertFiles(regularTempFiles)));
+        return all;
+    }
+    
+    async function getInstagramFinalScreenshots() {
+        let all = [...instagramExistingScreenshots];
+        if (instagramTempFiles.length) all.push(...(await convertFiles(instagramTempFiles)));
+        return all;
+    }
+    
+    // ============ CRUD OPERATIONS ============
+    function resetRegularForm() {
+        document.getElementById('regularName').value = '';
+        document.getElementById('regularAppId').value = '';
+        document.getElementById('regularContact').value = '';
+        document.getElementById('regularCollege').value = '';
+        document.getElementById('regularDate').value = new Date().toISOString().split('T')[0];
+        document.getElementById('regularScreenshotsPreview').innerHTML = '';
+        regularTempFiles = [];
+        regularExistingScreenshots = [];
+        currentRegularEditId = null;
+        document.getElementById('regularEditBadge').style.display = 'none';
+        document.getElementById('cancelRegularEdit').style.display = 'none';
+    }
+    
+    function resetInstagramForm() {
+        document.getElementById('instagramName').value = '';
+        document.getElementById('instagramAppId').value = '';
+        document.getElementById('instagramId').value = '';
+        document.getElementById('instagramContact').value = '';
+        document.getElementById('instagramCollege').value = '';
+        document.getElementById('instagramDate').value = new Date().toISOString().split('T')[0];
+        document.getElementById('instagramPostLinks').value = '';
+        document.getElementById('instagramScreenshotsPreview').innerHTML = '';
+        instagramTempFiles = [];
+        instagramExistingScreenshots = [];
+        currentInstagramEditId = null;
+        document.getElementById('instagramEditBadge').style.display = 'none';
+        document.getElementById('cancelInstagramEdit').style.display = 'none';
+    }
+    
+    async function handleSaveRegular() {
+        const name = document.getElementById('regularName').value.trim();
+        const appId = document.getElementById('regularAppId').value.trim();
+        const contact = document.getElementById('regularContact').value.trim();
+        const college = document.getElementById('regularCollege').value.trim();
+        const registeredDate = document.getElementById('regularDate').value;
+        const screenshots = await getRegularFinalScreenshots();
+        if (!name || !appId || !contact) { showToast('Please fill required fields', true); return; }
+        const saveBtn = document.getElementById('saveRegularBtn');
+        const originalText = saveBtn.innerHTML;
+        saveBtn.innerHTML = '<span class="spinner"></span> Saving...';
+        saveBtn.disabled = true;
+        try {
+            if (currentRegularEditId) {
+                await db.collection('regularClients').doc(currentRegularEditId).update({ name, appId, contact, college, registeredDate, screenshots, updatedAt: new Date().toISOString() });
+                showToast('✅ Regular client updated!');
+            } else {
+                await db.collection('regularClients').add({ name, appId, contact, college, registeredDate, screenshots, createdAt: new Date().toISOString() });
+                showToast('✅ Regular client added!');
+            }
+            resetRegularForm();
+        } catch(e) { showToast('Error saving client', true); }
+        finally { saveBtn.innerHTML = originalText; saveBtn.disabled = false; }
+    }
+    
+    window.editRegularClient = (id) => {
+        const client = regularClients.find(c => c.id === id);
+        if (client) {
+            document.getElementById('regularName').value = client.name;
+            document.getElementById('regularAppId').value = client.appId;
+            document.getElementById('regularContact').value = client.contact;
+            document.getElementById('regularCollege').value = client.college || '';
+            document.getElementById('regularDate').value = client.registeredDate || client.createdAt?.split('T')[0] || new Date().toISOString().split('T')[0];
+            regularExistingScreenshots = [...(client.screenshots || [])];
+            updateRegularPreview(null, regularExistingScreenshots);
+            currentRegularEditId = id;
+            document.getElementById('regularEditBadge').style.display = 'inline-block';
+            document.getElementById('cancelRegularEdit').style.display = 'inline-flex';
+            switchPage('addRegularPage', 'Edit Regular Client');
+        }
+    };
+    
+    window.deleteRegularClient = async (id) => {
+        if (confirm('Delete this client?')) {
+            await db.collection('regularClients').doc(id).delete();
+            showToast('✅ Deleted!');
+        }
+    };
+    
+    async function handleSaveInstagram() {
+        const name = document.getElementById('instagramName').value.trim();
+        const appId = document.getElementById('instagramAppId').value.trim();
+        const instagramId = document.getElementById('instagramId').value.trim();
+        const contact = document.getElementById('instagramContact').value.trim();
+        const college = document.getElementById('instagramCollege').value.trim();
+        const registeredDate = document.getElementById('instagramDate').value;
+        const postLinks = document.getElementById('instagramPostLinks').value.trim();
+        const screenshots = await getInstagramFinalScreenshots();
+        if (!name || !appId || !instagramId || !contact) { showToast('Please fill required fields', true); return; }
+        const saveBtn = document.getElementById('saveInstagramBtn');
+        const originalText = saveBtn.innerHTML;
+        saveBtn.innerHTML = '<span class="spinner"></span> Saving...';
+        saveBtn.disabled = true;
+        try {
+            if (currentInstagramEditId) {
+                await db.collection('instagramClients').doc(currentInstagramEditId).update({ name, appId, instagramId, contact, college, registeredDate, postLinks, screenshots, updatedAt: new Date().toISOString() });
+                showToast('✅ Instagram client updated!');
+            } else {
+                await db.collection('instagramClients').add({ name, appId, instagramId, contact, college, registeredDate, postLinks, screenshots, createdAt: new Date().toISOString() });
+                showToast('✅ Instagram client added!');
+            }
+            resetInstagramForm();
+        } catch(e) { showToast('Error saving client', true); }
+        finally { saveBtn.innerHTML = originalText; saveBtn.disabled = false; }
+    }
+    
+    window.editInstagramClient = (id) => {
+        const client = instagramClients.find(c => c.id === id);
+        if (client) {
+            document.getElementById('instagramName').value = client.name;
+            document.getElementById('instagramAppId').value = client.appId || '';
+            document.getElementById('instagramId').value = client.instagramId;
+            document.getElementById('instagramContact').value = client.contact;
+            document.getElementById('instagramCollege').value = client.college || '';
+            document.getElementById('instagramDate').value = client.registeredDate || client.createdAt?.split('T')[0] || new Date().toISOString().split('T')[0];
+            document.getElementById('instagramPostLinks').value = client.postLinks || '';
+            instagramExistingScreenshots = [...(client.screenshots || [])];
+            updateInstagramPreview(null, instagramExistingScreenshots);
+            currentInstagramEditId = id;
+            document.getElementById('instagramEditBadge').style.display = 'inline-block';
+            document.getElementById('cancelInstagramEdit').style.display = 'inline-flex';
+            switchPage('addInstagramPage', 'Edit Instagram Client');
+        }
+    };
+    
+    window.deleteInstagramClient = async (id) => {
+        if (confirm('Delete this client?')) {
+            await db.collection('instagramClients').doc(id).delete();
+            showToast('✅ Deleted!');
+        }
+    };
+    
+    // FIXED: Remove Auth Email
+    window.removeAuthEmail = async (index) => {
+        if (confirm('Remove this email? This will prevent this email from accessing the Client Portal.')) {
+            authorizedEmails.splice(index, 1);
+            await db.collection('authorizedEmails').doc('emails').set({ list: authorizedEmails });
+            showToast('✅ Email removed from authorized list');
+        }
+    };
+    
+    async function addAuthEmail() {
+        const email = document.getElementById('authEmailInput').value.trim().toLowerCase();
+        if (!email || !email.includes('@')) {
+            showToast('Please enter a valid email address', true);
+            return;
+        }
+        
+        if (authorizedEmails.includes(email)) {
+            showToast('Email already exists in authorized list', true);
+            return;
+        }
+        
+        authorizedEmails.push(email);
+        await db.collection('authorizedEmails').doc('emails').set({ list: authorizedEmails });
+        document.getElementById('authEmailInput').value = '';
+        showToast(`✅ ${email} added to authorized list`);
+    }
+    
+    async function clearHistory() {
+        if (confirm('Clear all login history? This cannot be undone!')) {
+            const snapshot = await db.collection('loginHistory').get();
+            const batch = db.batch();
+            snapshot.forEach(doc => batch.delete(doc.ref));
+            await batch.commit();
+            showToast('History cleared');
+        }
+    }
+    
+    async function handleDeleteAllRegular() {
+        if (confirm('⚠️ Delete ALL regular clients? This cannot be undone!')) {
+            const batch = db.batch();
+            regularClients.forEach(c => batch.delete(db.collection('regularClients').doc(c.id)));
+            await batch.commit();
+            showToast('All regular clients deleted');
+        }
+    }
+    
+    async function handleDeleteAllInstagram() {
+        if (confirm('⚠️ Delete ALL Instagram clients? This cannot be undone!')) {
+            const batch = db.batch();
+            instagramClients.forEach(c => batch.delete(db.collection('instagramClients').doc(c.id)));
+            await batch.commit();
+            showToast('All Instagram clients deleted');
+        }
+    }
+    
+    // ============ NAVIGATION ============
+    function switchPage(pageId, title) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active-page'));
+        document.getElementById(pageId).classList.add('active-page');
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        const pageName = pageId.replace('Page', '');
+        const navItem = document.querySelector(`.nav-item[data-page="${pageName}"]`);
+        if (navItem) navItem.classList.add('active');
+        document.getElementById('pageTitle').innerHTML = title + ' <span class="firebase-badge"><i class="fas fa-fire"></i> FIREBASE REALTIME</span>';
+    }
+    
+    document.querySelectorAll('.nav-item').forEach(item => {
+        item.addEventListener('click', () => {
+            const page = item.dataset.page;
+            if (page === 'dashboard') switchPage('dashboardPage', 'Dashboard');
+            else if (page === 'regular-clients') switchPage('regularClientsPage', 'Regular Clients');
+            else if (page === 'instagram-clients') switchPage('instagramClientsPage', 'Instagram Clients');
+            else if (page === 'add-regular') switchPage('addRegularPage', 'Add Regular Client');
+            else if (page === 'add-instagram') switchPage('addInstagramPage', 'Add Instagram Client');
+            else if (page === 'authorized-emails') switchPage('authorizedEmailsPage', 'Authorized Emails');
+            else if (page === 'login-history') switchPage('loginHistoryPage', 'Login History 🔴 LIVE');
+        });
+    });
+    
+    // ============ LOGIN / LOGOUT ============
+    async function handleEncryptedLogin() {
+        const enteredPassword = document.getElementById('passwordInput').value;
+        if (!enteredPassword) { document.getElementById('loginError').innerText = 'Please enter password'; return; }
+        const loginBtn = document.getElementById('loginBtn');
+        loginBtn.innerHTML = '<span class="spinner"></span> Verifying...';
+        loginBtn.disabled = true;
+        const encoder = new TextEncoder();
+        const data = encoder.encode(enteredPassword);
+        const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        const hash = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        if (hash === ENCRYPTED_ADMIN_PASSWORD) {
+            document.getElementById('passwordOverlay').style.display = 'none';
+            document.getElementById('adminPanel').style.display = 'block';
+            sessionStorage.setItem('admin_logged_in', 'true');
+            await createSampleDataIfNeeded();
+            startFirebaseListeners();
+            setupUploadHandlers();
+            switchPage('dashboardPage', 'Dashboard');
+            showToast('🔥 Firebase Admin Panel Ready! Login history is REAL-TIME');
+        } else {
+            document.getElementById('loginError').innerText = '❌ Incorrect password';
+            document.getElementById('passwordInput').value = '';
+        }
+        loginBtn.innerHTML = '<i class="fas fa-unlock-alt"></i> Unlock Panel';
+        loginBtn.disabled = false;
+    }
+    
+    function logout() {
+        if (unsubscribeRegular) unsubscribeRegular();
+        if (unsubscribeInstagram) unsubscribeInstagram();
+        if (unsubscribeHistory) unsubscribeHistory();
+        if (unsubscribeEmails) unsubscribeEmails();
+        sessionStorage.removeItem('admin_logged_in');
+        document.getElementById('passwordOverlay').style.display = 'flex';
+        document.getElementById('adminPanel').style.display = 'none';
+        document.getElementById('passwordInput').value = '';
+    }
+    
+    // ============ EVENT LISTENERS ============
+    document.getElementById('saveRegularBtn')?.addEventListener('click', handleSaveRegular);
+    document.getElementById('saveInstagramBtn')?.addEventListener('click', handleSaveInstagram);
+    document.getElementById('resetRegularBtn')?.addEventListener('click', resetRegularForm);
+    document.getElementById('resetInstagramBtn')?.addEventListener('click', resetInstagramForm);
+    document.getElementById('cancelRegularEdit')?.addEventListener('click', () => { resetRegularForm(); switchPage('regularClientsPage', 'Regular Clients'); });
+    document.getElementById('cancelInstagramEdit')?.addEventListener('click', () => { resetInstagramForm(); switchPage('instagramClientsPage', 'Instagram Clients'); });
+    document.getElementById('addAuthEmailBtn')?.addEventListener('click', addAuthEmail);
+    document.getElementById('clearHistoryBtn')?.addEventListener('click', clearHistory);
+    document.getElementById('deleteAllRegularBtn')?.addEventListener('click', handleDeleteAllRegular);
+    document.getElementById('deleteAllInstagramBtn')?.addEventListener('click', handleDeleteAllInstagram);
+    document.getElementById('loginBtn')?.addEventListener('click', handleEncryptedLogin);
+    document.getElementById('passwordInput')?.addEventListener('keypress', (e) => { if (e.key === 'Enter') handleEncryptedLogin(); });
+    document.getElementById('logoutBtn')?.addEventListener('click', logout);
+    
+    window.openModal = (url) => { document.getElementById('modalImage').src = url; document.getElementById('imageModal').style.display = 'flex'; };
+    document.querySelector('.close-modal')?.addEventListener('click', () => document.getElementById('imageModal').style.display = 'none');
+    window.addEventListener('click', (e) => { if (e.target === document.getElementById('imageModal')) document.getElementById('imageModal').style.display = 'none'; });
+    
+    setupUploadHandlers();
+    
+    if (sessionStorage.getItem('admin_logged_in') === 'true') {
+        document.getElementById('passwordOverlay').style.display = 'none';
+        document.getElementById('adminPanel').style.display = 'block';
+        createSampleDataIfNeeded().then(() => {
+            startFirebaseListeners();
+            setupUploadHandlers();
+            switchPage('dashboardPage', 'Dashboard');
+            showToast('🔥 Welcome back! Login history is REAL-TIME');
+        });
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,3294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title> Empty Client Portal</title>
+<link rel="icon" type="image/png" href="logo-removebg-preview (1).png">
+<link rel="apple-touch-icon" href="logo-removebg-preview (1).png">    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* Loading Animations */
+        @keyframes shimmer {
+            0% { background-position: -1000px 0; }
+            100% { background-position: 1000px 0; }
+        }
+        
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 0.6; transform: scale(0.98); }
+            50% { opacity: 1; transform: scale(1); }
+        }
+        
+        @keyframes spin-slow {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        @keyframes count-pop {
+            0% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.2); color: #22c55e; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        /* E Neon Sign - Login Screen */
+        .e-neon-loader {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 1rem;
+        }
+        .e-neon-loader .neon-letter {
+            font-size: 55px;
+            font-weight: 800;
+            color: #38bdf8;
+            animation: neon-flicker 1.5s step-end infinite;
+            text-shadow: 0 0 5px #38bdf8, 0 0 10px #38bdf8;
+            position: relative;
+            display: inline-block;
+            font-family: 'Inter', sans-serif;
+        }
+        .e-neon-loader .neon-letter::before {
+            content: 'E';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            color: transparent;
+            text-shadow: 0 0 15px #38bdf8, 0 0 25px #00ffcf;
+            animation: neon-before 1.5s step-end infinite;
+        }
+        .e-neon-loader .neon-text {
+            font-size: 10px;
+            letter-spacing: 4px;
+            color: #ffffff;
+            animation: text-pulse 1.5s ease-in-out infinite;
+        }
+        @keyframes neon-flicker {
+            0%, 100% { opacity: 1; text-shadow: 0 0 5px #38bdf8, 0 0 10px #38bdf8; }
+            25% { opacity: 0.7; text-shadow: 0 0 2px #38bdf8, 0 0 5px #38bdf8; }
+            50% { opacity: 0.9; text-shadow: 0 0 8px #38bdf8, 0 0 15px #38bdf8; }
+            75% { opacity: 0.6; text-shadow: 0 0 3px #38bdf8, 0 0 8px #38bdf8; }
+        }
+        @keyframes neon-before {
+            0%, 100% { opacity: 0; }
+            25% { opacity: 0.8; }
+            50% { opacity: 0.3; }
+            75% { opacity: 1; }
+        }
+        @keyframes text-pulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        /* Endless Loop Loading */
+        .endless-loader {
+            position: relative;
+            width: 50px;
+            height: 50px;
+            margin: 0 auto;
+        }
+        .endless-loader .loop {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border: 2px solid transparent;
+            border-top-color: #38bdf8;
+            border-right-color: #a78bfa;
+            border-radius: 50%;
+            animation: loop-spin 1s linear infinite;
+        }
+        .endless-loader .loop:nth-child(2) {
+            width: 70%;
+            height: 70%;
+            top: 15%;
+            left: 15%;
+            border-top-color: #a78bfa;
+            border-right-color: #f472b6;
+            animation-direction: reverse;
+            animation-duration: 0.8s;
+        }
+        .endless-loader .loop:nth-child(3) {
+            width: 40%;
+            height: 40%;
+            top: 30%;
+            left: 30%;
+            border-top-color: #f472b6;
+            border-right-color: #38bdf8;
+            animation-duration: 0.6s;
+        }
+        @keyframes loop-spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(56, 189, 248, 0.3);
+            border-top-color: #38bdf8;
+            border-radius: 50%;
+            animation: spin-slow 0.8s linear infinite;
+        }
+        
+        .college-count-update {
+            animation: count-pop 0.5s ease-out;
+        }
+        
+        /* Clickable stat card */
+        .stat-card.clickable {
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .stat-card.clickable:hover {
+            transform: translateY(-2px);
+            background: rgba(56, 189, 248, 0.15);
+            border-color: #38bdf8;
+        }
+
+        /* College Detail Modal */
+        .college-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            backdrop-filter: blur(12px);
+            z-index: 4000;
+            align-items: center;
+            justify-content: center;
+            overflow-y: auto;
+            padding: 2rem;
+        }
+        
+        .college-modal-content {
+            max-width: 700px;
+            width: 100%;
+            background: #1e293b;
+            border-radius: 2rem;
+            overflow: hidden;
+            animation: slideInRight 0.3s ease;
+            max-height: 85vh;
+            overflow-y: auto;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+        }
+        
+        .college-modal-header {
+            background: linear-gradient(135deg, #1e5f7a, #2c9baf);
+            padding: 1.5rem;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .college-modal-header h2 {
+            font-size: 1.3rem;
+        }
+        
+        .close-college-modal {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            transition: all 0.2s;
+        }
+        
+        .close-college-modal:hover {
+            background: rgba(255,255,255,0.3);
+            transform: scale(1.05);
+        }
+        
+        .college-modal-body {
+            padding: 1.5rem;
+        }
+        
+        .college-group {
+            margin-bottom: 1.5rem;
+            border: 1px solid #334155;
+            border-radius: 1rem;
+            overflow: hidden;
+            background: #0f172a;
+        }
+        
+        .college-group-header {
+            background: linear-gradient(135deg, #334155, #1e293b);
+            padding: 1rem 1.2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .college-group-header:hover {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+        }
+        
+        .college-name {
+            font-weight: 700;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #ffffff;
+        }
+        
+        .college-name i {
+            color: #38bdf8;
+        }
+        
+        .college-count-badge {
+            background: #38bdf8;
+            color: #0f172a;
+            padding: 0.2rem 0.7rem;
+            border-radius: 2rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .student-list {
+            padding: 0.8rem 1.2rem;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .student-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.7rem 0;
+            border-bottom: 1px solid #334155;
+        }
+        
+        .student-item:last-child {
+            border-bottom: none;
+        }
+        
+        .student-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex: 1;
+        }
+        
+        .student-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, #38bdf8, #a78bfa);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.8rem;
+        }
+        
+        .student-details {
+            flex: 1;
+        }
+        
+        .student-name {
+            font-weight: 600;
+            color: #ffffff;
+        }
+        
+        .student-id {
+            font-size: 0.65rem;
+            color: #94a3b8;
+        }
+        
+        .student-type-badge {
+            font-size: 0.65rem;
+            padding: 0.2rem 0.6rem;
+            border-radius: 1rem;
+            background: rgba(56, 189, 248, 0.2);
+            color: #38bdf8;
+        }
+        
+        .student-type-badge.instagram {
+            background: rgba(221, 42, 123, 0.2);
+            color: #f472b6;
+        }
+        
+        .empty-student {
+            text-align: center;
+            padding: 2rem;
+            color: #94a3b8;
+        }
+
+        /* Database Theme - ALL TEXT WHITE */
+        body.database-theme {
+            background: radial-gradient(circle at 10% 20%, #0a0f1c, #030614);
+            font-family: 'Inter', sans-serif;
+        }
+
+        body.database-theme .client-portal {
+            color: #ffffff;
+        }
+
+        body.database-theme .glass-header {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            border-radius: 1rem;
+            padding: 0.8rem 1.5rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        body.database-theme .title-section h1 {
+            background: linear-gradient(135deg, #38bdf8, #a78bfa);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        body.database-theme .title-section p {
+            font-size: 0.7rem;
+            color: #ffffff;
+        }
+
+        body.database-theme .stat-card {
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid rgba(56, 189, 248, 0.15);
+            border-radius: 1rem;
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            transition: all 0.3s;
+        }
+
+        body.database-theme .stat-card:hover {
+            transform: translateY(-2px);
+        }
+
+        body.database-theme .stat-card i {
+            font-size: 1.8rem;
+            color: #38bdf8;
+        }
+
+        body.database-theme .stat-card .stat-info span {
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: #ffffff;
+        }
+
+        body.database-theme .stat-card .stat-info p {
+            font-size: 0.7rem;
+            color: #ffffff;
+        }
+
+        body.database-theme .search-bar {
+            background: rgba(15, 23, 42, 0.8);
+            border-radius: 1rem;
+            padding: 0.5rem 1rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        body.database-theme .search-input-wrapper {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 2rem;
+            padding: 0.5rem 1rem;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        body.database-theme .search-input-wrapper input {
+            border: none;
+            background: transparent;
+            width: 100%;
+            outline: none;
+            font-size: 0.9rem;
+            color: white;
+        }
+
+        body.database-theme .filter-btn {
+            background: #0f172a;
+            border: 1px solid #334155;
+            color: #ffffff;
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            font-size: 0.75rem;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        body.database-theme .filter-btn.active {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+        }
+
+        body.database-theme .refresh-btn {
+            background: #0f172a;
+            border: 1px solid #334155;
+            color: #ffffff;
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            cursor: pointer;
+        }
+
+        body.database-theme .client-card {
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid rgba(56, 189, 248, 0.15);
+            border-radius: 1rem;
+            overflow: hidden;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        body.database-theme .client-card:hover {
+            border-color: #38bdf8;
+            transform: translateY(-4px);
+            box-shadow: 0 20px 30px -12px rgba(0,0,0,0.3);
+        }
+
+        body.database-theme .card-header {
+            background: linear-gradient(135deg, #1e5f7a, #2c9baf);
+            padding: 1rem 1.2rem;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        body.database-theme .client-name {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: white;
+        }
+
+        body.database-theme .app-badge {
+            background: rgba(255,255,255,0.2);
+            padding: 0.2rem 0.7rem;
+            border-radius: 2rem;
+            font-size: 0.7rem;
+            color: #ffffff;
+        }
+
+        body.database-theme .card-body {
+            padding: 1.2rem;
+        }
+
+        body.database-theme .info-row {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            padding: 0.6rem 0;
+            border-bottom: 1px solid rgba(56, 189, 248, 0.1);
+        }
+
+        body.database-theme .info-row i {
+            width: 24px;
+            color: #38bdf8;
+        }
+
+        body.database-theme .info-label {
+            font-weight: 600;
+            font-size: 0.7rem;
+            width: 70px;
+            color: #ffffff;
+        }
+
+        body.database-theme .info-value {
+            flex: 1;
+            font-size: 0.85rem;
+            color: #e2e8f0;
+        }
+
+        body.database-theme .screenshot-section {
+            margin-top: 0.8rem;
+            padding-top: 0.8rem;
+            border-top: 1px solid rgba(56, 189, 248, 0.2);
+        }
+
+        body.database-theme .screenshot-label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: #38bdf8;
+        }
+
+        body.database-theme .screenshot-thumbnails {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        body.database-theme .thumb-img {
+            width: 55px;
+            height: 55px;
+            border-radius: 10px;
+            object-fit: cover;
+            cursor: pointer;
+        }
+
+        body.database-theme .view-profile-btn {
+            background: rgba(56, 189, 248, 0.15);
+            color: #38bdf8;
+            border: none;
+            padding: 0.5rem;
+            border-radius: 2rem;
+            width: 100%;
+            margin-top: 0.8rem;
+            cursor: pointer;
+            font-size: 0.7rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        body.database-theme .view-profile-btn:hover {
+            background: #38bdf8;
+            color: white;
+        }
+
+        body.database-theme .empty-state {
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid rgba(56, 189, 248, 0.15);
+            border-radius: 1rem;
+            text-align: center;
+            padding: 3rem;
+            color: #ffffff;
+        }
+
+        /* Instagram Theme - ALL TEXT WHITE */
+        body.instagram-theme {
+            background: linear-gradient(135deg, #0f0c1f 0%, #1a0b2e 100%);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body.instagram-theme .glass-header {
+            background: rgba(26, 11, 46, 0.9);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(221, 42, 123, 0.4);
+            border-radius: 1rem;
+            padding: 0.8rem 1.5rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        body.instagram-theme .title-section h1 {
+            background: linear-gradient(135deg, #feda77, #f58529, #dd2a7b, #8134af, #515bd4);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        body.instagram-theme .title-section p {
+            color: #ffffff;
+            font-size: 0.7rem;
+        }
+
+        body.instagram-theme .stat-card {
+            background: rgba(26, 11, 46, 0.7);
+            border: 1px solid rgba(221, 42, 123, 0.3);
+            border-radius: 1rem;
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        body.instagram-theme .stat-card i {
+            background: linear-gradient(135deg, #feda77, #f58529, #dd2a7b, #8134af, #515bd4);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-size: 1.8rem;
+        }
+
+        body.instagram-theme .stat-card .stat-info span {
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 1.5rem;
+        }
+
+        body.instagram-theme .stat-card .stat-info p {
+            color: #ffffff;
+            font-size: 0.7rem;
+        }
+
+        body.instagram-theme .search-bar {
+            background: rgba(26, 11, 46, 0.7);
+            border-radius: 1rem;
+            padding: 0.5rem 1rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        body.instagram-theme .search-input-wrapper {
+            background: #1a0b2e;
+            border: 1px solid rgba(221, 42, 123, 0.4);
+            border-radius: 2rem;
+            padding: 0.5rem 1rem;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        body.instagram-theme .search-input-wrapper input {
+            color: white;
+            border: none;
+            background: transparent;
+            width: 100%;
+            outline: none;
+        }
+
+        body.instagram-theme .filter-btn {
+            background: #1a0b2e;
+            border: 1px solid rgba(221, 42, 123, 0.4);
+            color: #ffffff;
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            font-size: 0.75rem;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        body.instagram-theme .filter-btn.active {
+            background: linear-gradient(135deg, #dd2a7b, #8134af);
+            color: white;
+        }
+
+        body.instagram-theme .refresh-btn {
+            background: #1a0b2e;
+            border: 1px solid rgba(221, 42, 123, 0.4);
+            color: #ffffff;
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            cursor: pointer;
+        }
+
+        body.instagram-theme .insta-client-card {
+            background: rgba(26, 11, 46, 0.85);
+            border: 1px solid rgba(221, 42, 123, 0.35);
+            border-radius: 1rem;
+            overflow: hidden;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        body.instagram-theme .insta-client-card:hover {
+            border-color: #dd2a7b;
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(221, 42, 123, 0.25);
+        }
+
+        body.instagram-theme .insta-card-header {
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            border-bottom: 1px solid rgba(221, 42, 123, 0.3);
+        }
+
+        body.instagram-theme .insta-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #feda77, #f58529, #dd2a7b, #8134af, #515bd4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: white;
+        }
+
+        body.instagram-theme .insta-user-details {
+            flex: 1;
+        }
+
+        body.instagram-theme .insta-name {
+            font-weight: 700;
+            font-size: 1rem;
+            color: #ffffff;
+        }
+
+        body.instagram-theme .insta-appid {
+            font-size: 0.65rem;
+            color: #94a3b8;
+            margin-top: 2px;
+        }
+        
+        body.instagram-theme .insta-username {
+            font-size: 0.7rem;
+            margin-top: 2px;
+            color: #f472b6;
+        }
+
+        body.instagram-theme .insta-info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.8rem;
+            padding: 1rem;
+            border-bottom: 1px solid rgba(221, 42, 123, 0.2);
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        body.instagram-theme .insta-info-item {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.6rem 0.8rem;
+            background: rgba(26, 11, 46, 0.9);
+            border: 1px solid rgba(221, 42, 123, 0.3);
+            border-radius: 0.8rem;
+        }
+
+        body.instagram-theme .insta-info-item i {
+            width: 24px;
+            font-size: 1rem;
+            color: #f472b6;
+        }
+
+        body.instagram-theme .insta-info-label {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #ffffff;
+        }
+
+        body.instagram-theme .insta-info-value {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #ffffff;
+        }
+
+        body.instagram-theme .insta-post-links {
+            padding: 0.8rem 1rem;
+            border-bottom: 1px solid rgba(221, 42, 123, 0.2);
+        }
+
+        body.instagram-theme .insta-links-title {
+            font-size: 0.7rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            color: #f472b6;
+        }
+
+        body.instagram-theme .insta-links-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        body.instagram-theme .insta-link {
+            background: rgba(221, 42, 123, 0.25);
+            color: #fbbf24;
+            padding: 0.2rem 0.6rem;
+            border-radius: 1rem;
+            font-size: 0.7rem;
+            text-decoration: none;
+        }
+
+        body.instagram-theme .insta-screenshots {
+            padding: 0.8rem 1rem;
+        }
+
+        body.instagram-theme .insta-screenshots-title {
+            font-size: 0.7rem;
+            font-weight: 600;
+            margin-bottom: 0.6rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            color: #f472b6;
+        }
+
+        body.instagram-theme .insta-screenshots-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        body.instagram-theme .insta-screenshot {
+            width: 70px;
+            height: 70px;
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            border: 2px solid transparent;
+            background: rgba(0,0,0,0.3);
+        }
+
+        body.instagram-theme .insta-screenshot img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        body.instagram-theme .insta-card-footer {
+            padding: 0.8rem 1rem;
+            border-top: 1px solid rgba(221, 42, 123, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        body.instagram-theme .insta-date {
+            font-size: 0.65rem;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            color: #ffffff;
+        }
+
+        body.instagram-theme .insta-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        body.instagram-theme .insta-action {
+            background: linear-gradient(135deg, #dd2a7b, #8134af);
+            color: white;
+            border: none;
+            font-size: 0.7rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.3rem 0.8rem;
+            border-radius: 2rem;
+            transition: all 0.2s;
+        }
+
+        body.instagram-theme .insta-action:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(221, 42, 123, 0.3);
+        }
+
+        body.instagram-theme .insta-action-pdf {
+            background: linear-gradient(135deg, #dc2626, #b91c1c);
+        }
+
+        body.instagram-theme .insta-no-screenshot {
+            color: #ffffff;
+            font-size: 0.7rem;
+            padding: 0.3rem 0;
+            font-style: italic;
+        }
+
+        body.instagram-theme .instagram-story-bar {
+            background: rgba(26, 11, 46, 0.8);
+            border: 1px solid rgba(221, 42, 123, 0.4);
+            border-radius: 1rem;
+            padding: 0.8rem 1rem;
+            margin-bottom: 1.5rem;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        body.instagram-theme .instagram-story-name {
+            font-size: 0.65rem;
+            font-weight: 500;
+            text-align: center;
+            color: #ffffff;
+        }
+
+        body.instagram-theme .status-badge {
+            background: #1a0b2e;
+            border: 1px solid rgba(221, 42, 123, 0.4);
+            color: #ffffff;
+        }
+
+        body.instagram-theme .logout-btn {
+            background: #1a0b2e;
+            border: 1px solid rgba(221, 42, 123, 0.4);
+            color: #ffffff;
+        }
+
+        body.instagram-theme .logout-btn:hover {
+            background: #dd2a7b;
+            color: white;
+        }
+
+        body.instagram-theme .security-badge {
+            background: linear-gradient(135deg, #dd2a7b, #8134af);
+        }
+
+        /* Common Styles - NO BLACK TEXT */
+        .password-overlay, .pattern-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            backdrop-filter: blur(10px);
+        }
+        .pattern-overlay { z-index: 10001; }
+
+        .password-card, .pattern-card {
+            background: #1e293b;
+            padding: 2rem;
+            border-radius: 2rem;
+            width: 90%;
+            max-width: 480px;
+            text-align: center;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            animation: fadeInUp 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px) scale(0.9); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .password-card h2, .pattern-card h2 {
+            background: linear-gradient(135deg, #38bdf8, #a78bfa);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 0.5rem;
+            font-size: 1.5rem;
+        }
+
+        .password-card p, .pattern-card p {
+            color: #ffffff;
+            font-size: 0.8rem;
+            margin-bottom: 1.2rem;
+        }
+
+        .password-input {
+            background: #0f172a;
+            border: 1px solid #334155;
+            padding: 0.8rem 1rem;
+            border-radius: 1rem;
+            font-size: 1rem;
+            width: 100%;
+            margin-bottom: 1rem;
+            color: white;
+        }
+
+        .login-btn, .pattern-btn {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            width: 100%;
+            padding: 0.8rem;
+            border-radius: 1rem;
+            font-weight: bold;
+            font-size: 1rem;
+            color: white;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .login-btn:hover, .pattern-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px -5px rgba(59,130,246,0.4);
+        }
+
+        .error-msg {
+            color: #ef4444;
+            font-size: 0.8rem;
+            margin-top: 0.5rem;
+        }
+
+        .encryption-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: #10b981;
+            color: white;
+            padding: 0.2rem 0.6rem;
+            border-radius: 1rem;
+            font-size: 0.6rem;
+            margin-top: 0.5rem;
+        }
+
+        /* Pattern Grid */
+        .pattern-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            width: 300px;
+            margin: 1.5rem auto;
+        }
+
+        .pattern-cell {
+            aspect-ratio: 1;
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 2px solid #334155;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            color: #ffffff;
+        }
+
+        .pattern-cell:hover {
+            background: linear-gradient(135deg, #334155, #1e293b);
+            transform: scale(1.02);
+            border-color: #38bdf8;
+        }
+
+        .pattern-cell.selected {
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            border-color: #22c55e;
+            transform: scale(0.98);
+            color: white;
+        }
+
+        .pattern-cell .cell-icon {
+            font-size: 1.8rem;
+        }
+
+        .pattern-cell .cell-label {
+            font-size: 0.65rem;
+            font-weight: 500;
+        }
+
+        .pattern-visual {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin: 1rem 0;
+            flex-wrap: wrap;
+        }
+
+        .pattern-dot-indicator {
+            width: 50px;
+            height: 50px;
+            background: #1e293b;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #ffffff;
+            border: 1px solid #334155;
+        }
+
+        .pattern-dot-indicator.filled {
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            color: white;
+            transform: scale(1.05);
+        }
+
+        .pattern-sequence {
+            text-align: center;
+            margin: 0.5rem 0;
+            font-size: 0.75rem;
+            color: #ffffff;
+            background: #1e293b;
+            padding: 0.5rem;
+            border-radius: 2rem;
+        }
+
+        .reset-pattern-btn {
+            background: #1e293b;
+            color: #ef4444;
+            border: 1px solid #ef4444;
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            font-size: 0.7rem;
+            cursor: pointer;
+            margin-top: 0.5rem;
+        }
+
+        /* EMAIL + OTP PRE-AUTH SCREEN */
+        .pre-auth-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10002;
+            backdrop-filter: blur(10px);
+        }
+        .pre-auth-card {
+            background: #1e293b;
+            padding: 2rem;
+            border-radius: 2rem;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            animation: fadeInUp 0.5s ease;
+        }
+        .pre-auth-input {
+            background: #0f172a;
+            border: 1px solid #334155;
+            padding: 0.8rem;
+            border-radius: 0.75rem;
+            color: white;
+            width: 100%;
+            margin-bottom: 0.8rem;
+            font-size: 0.9rem;
+        }
+        .pre-auth-input:focus {
+            outline: none;
+            border-color: #38bdf8;
+        }
+        .pre-auth-btn {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            width: 100%;
+            padding: 0.8rem;
+            border-radius: 0.75rem;
+            font-weight: bold;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+        .pre-auth-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px -5px #3b82f6;
+        }
+        .pre-auth-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .pre-auth-resend {
+            background: transparent;
+            border: 1px solid #38bdf8;
+            color: #38bdf8;
+            padding: 0.6rem;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            font-size: 0.8rem;
+            width: 100%;
+            margin-top: 10px;
+            transition: all 0.3s;
+        }
+        .pre-auth-resend:hover {
+            background: rgba(56, 189, 248, 0.1);
+        }
+        .pre-auth-error {
+            color: #ef4444;
+            font-size: 0.75rem;
+            margin-top: 0.5rem;
+        }
+        .pre-auth-success {
+            color: #22c55e;
+            font-size: 0.75rem;
+            margin-top: 0.5rem;
+        }
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            margin-right: 8px;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Main Portal */
+        .client-portal {
+            display: none;
+            padding: 1.5rem;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .glass-header {
+            border-radius: 1rem;
+            padding: 0.8rem 1.5rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .title-section p {
+            font-size: 0.7rem;
+            color: #ffffff;
+        }
+
+        .security-badge {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            padding: 0.3rem 1rem;
+            border-radius: 2rem;
+            font-size: 0.7rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: white;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0.3rem 1rem;
+            border-radius: 2rem;
+            font-size: 0.75rem;
+            background: #0f172a;
+            border: 1px solid #334155;
+            color: #ffffff;
+        }
+
+        .online-dot {
+            width: 8px;
+            height: 8px;
+            background: #10b981;
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%,100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .logout-btn {
+            background: #334155;
+            border: none;
+            padding: 0.5rem 1.2rem;
+            border-radius: 2rem;
+            cursor: pointer;
+            color: white;
+            font-weight: 600;
+            font-size: 0.8rem;
+            transition: all 0.3s;
+        }
+
+        .logout-btn:hover {
+            background: #475569;
+            transform: translateY(-2px);
+        }
+
+        .view-toggle {
+            background: #1e293b;
+            border-radius: 2rem;
+            padding: 0.3rem;
+            display: inline-flex;
+            gap: 0.3rem;
+        }
+
+        .toggle-btn {
+            padding: 0.4rem 1rem;
+            border-radius: 1.5rem;
+            border: none;
+            cursor: pointer;
+            font-size: 0.75rem;
+            font-weight: 600;
+            transition: all 0.3s;
+            background: transparent;
+            color: #ffffff;
+        }
+
+        .toggle-btn.active {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            border-radius: 1rem;
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            transition: all 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .stat-card i {
+            font-size: 1.8rem;
+        }
+
+        .stat-card .stat-info span {
+            font-weight: 700;
+            font-size: 1.5rem;
+        }
+
+        .stat-card .stat-info p {
+            font-size: 0.7rem;
+        }
+
+        .search-bar {
+            border-radius: 1rem;
+            padding: 0.5rem 1rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .search-input-wrapper {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+        }
+
+        .search-input-wrapper input {
+            border: none;
+            background: transparent;
+            width: 100%;
+            outline: none;
+            font-size: 0.9rem;
+            color: white;
+        }
+
+        .filter-buttons {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .filter-btn {
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            font-size: 0.75rem;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .refresh-btn {
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            cursor: pointer;
+        }
+
+        .clients-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .client-card {
+            border-radius: 1rem;
+            overflow: hidden;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .card-header {
+            padding: 1rem 1.2rem;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .client-name {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: white;
+        }
+
+        .app-badge {
+            background: rgba(255,255,255,0.2);
+            padding: 0.2rem 0.7rem;
+            border-radius: 2rem;
+            font-size: 0.7rem;
+            color: #ffffff;
+        }
+
+        .card-body {
+            padding: 1.2rem;
+        }
+
+        .info-row {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            padding: 0.6rem 0;
+        }
+
+        .info-row i {
+            width: 24px;
+        }
+
+        .info-label {
+            font-weight: 600;
+            font-size: 0.7rem;
+            width: 70px;
+        }
+
+        .info-value {
+            flex: 1;
+            font-size: 0.85rem;
+        }
+
+        .screenshot-section {
+            margin-top: 0.8rem;
+            padding-top: 0.8rem;
+            border-top: 1px solid;
+        }
+
+        .screenshot-label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .screenshot-thumbnails {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .thumb-img {
+            width: 55px;
+            height: 55px;
+            border-radius: 10px;
+            object-fit: cover;
+            cursor: pointer;
+        }
+
+        .view-profile-btn {
+            border: none;
+            padding: 0.5rem;
+            border-radius: 2rem;
+            width: 100%;
+            margin-top: 0.8rem;
+            cursor: pointer;
+            font-size: 0.7rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .instagram-story-bar {
+            border-radius: 1rem;
+            padding: 0.8rem 1rem;
+            margin-bottom: 1.5rem;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        .instagram-story-container {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .instagram-story-item {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.3rem;
+            cursor: pointer;
+            min-width: 74px;
+        }
+
+        .instagram-story-circle {
+            width: 66px;
+            height: 66px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #feda77, #f58529, #dd2a7b, #8134af, #515bd4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .instagram-story-circle::before {
+            content: '';
+            position: absolute;
+            width: 62px;
+            height: 62px;
+            border-radius: 50%;
+            background: #1a0b2e;
+        }
+
+        .instagram-story-avatar {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #dd2a7b, #8134af);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: white;
+            position: relative;
+            z-index: 1;
+        }
+
+        .instagram-story-name {
+            font-size: 0.65rem;
+            font-weight: 500;
+            text-align: center;
+            max-width: 74px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: white;
+        }
+
+        .instagram-feed {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .insta-client-card {
+            border-radius: 1rem;
+            overflow: hidden;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .insta-card-header {
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            border-bottom: 1px solid rgba(221, 42, 123, 0.3);
+        }
+
+        .insta-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #feda77, #f58529, #dd2a7b, #8134af, #515bd4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: white;
+        }
+
+        .insta-user-details {
+            flex: 1;
+        }
+
+        .insta-name {
+            font-weight: 700;
+            font-size: 1rem;
+            color: #ffffff;
+        }
+
+        .insta-appid {
+            font-size: 0.65rem;
+            color: #94a3b8;
+            margin-top: 2px;
+        }
+        
+        .insta-username {
+            font-size: 0.7rem;
+            margin-top: 2px;
+            color: #f472b6;
+        }
+
+        .insta-info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.8rem;
+            padding: 1rem;
+            border-bottom: 1px solid rgba(221, 42, 123, 0.2);
+        }
+
+        .insta-info-item {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.6rem 0.8rem;
+            border-radius: 0.8rem;
+            border: 1px solid rgba(221, 42, 123, 0.3);
+        }
+
+        .insta-info-item i {
+            width: 24px;
+            font-size: 1rem;
+        }
+
+        .insta-info-label {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .insta-info-value {
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .insta-post-links {
+            padding: 0.8rem 1rem;
+            border-bottom: 1px solid rgba(221, 42, 123, 0.2);
+        }
+
+        .insta-links-title {
+            font-size: 0.7rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .insta-links-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .insta-link {
+            padding: 0.2rem 0.6rem;
+            border-radius: 1rem;
+            font-size: 0.7rem;
+            text-decoration: none;
+        }
+
+        .insta-screenshots {
+            padding: 0.8rem 1rem;
+        }
+
+        .insta-screenshots-title {
+            font-size: 0.7rem;
+            font-weight: 600;
+            margin-bottom: 0.6rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .insta-screenshots-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .insta-screenshot {
+            width: 70px;
+            height: 70px;
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+
+        .insta-screenshot img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .insta-card-footer {
+            padding: 0.8rem 1rem;
+            border-top: 1px solid rgba(221, 42, 123, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .insta-date {
+            font-size: 0.65rem;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            color: #ffffff;
+        }
+
+        .insta-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .insta-action {
+            border: none;
+            font-size: 0.7rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.3rem 0.8rem;
+            border-radius: 2rem;
+            background: linear-gradient(135deg, #dd2a7b, #8134af);
+            color: white;
+            transition: all 0.2s;
+        }
+
+        .insta-action:hover {
+            transform: translateY(-2px);
+        }
+
+        .insta-action-pdf {
+            background: linear-gradient(135deg, #dc2626, #b91c1c);
+        }
+
+        .insta-no-screenshot {
+            color: #ffffff;
+            font-size: 0.7rem;
+            padding: 0.3rem 0;
+            font-style: italic;
+        }
+
+        /* Profile Modal */
+        .profile-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            backdrop-filter: blur(8px);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            overflow-y: auto;
+            padding: 2rem;
+        }
+
+        .profile-modal-content {
+            max-width: 800px;
+            width: 100%;
+            background: #1e293b;
+            border-radius: 2rem;
+            overflow: hidden;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 1px solid rgba(56, 189, 248, 0.2);
+        }
+
+        .profile-header {
+            background: linear-gradient(135deg, #1e5f7a, #2c9baf);
+            padding: 1.5rem;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .close-profile-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+        }
+
+        .profile-body {
+            padding: 1.5rem;
+            color: #e2e8f0;
+        }
+
+        .profile-detail-row {
+            display: flex;
+            padding: 0.8rem 0;
+            border-bottom: 1px solid #334155;
+        }
+
+        .profile-detail-label {
+            width: 120px;
+            font-weight: 600;
+            color: #38bdf8;
+        }
+
+        .profile-detail-value {
+            flex: 1;
+        }
+
+        .profile-screenshots {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 2px solid #334155;
+        }
+
+        .profile-screenshots-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 0.5rem;
+        }
+
+        .profile-screenshot-img {
+            width: 100px;
+            height: 100px;
+            border-radius: 12px;
+            object-fit: cover;
+            cursor: pointer;
+            border: 1px solid #475569;
+        }
+
+        .btn-pdf {
+            background: linear-gradient(135deg, #dc2626, #b91c1c);
+            color: white;
+            border: none;
+            padding: 0.7rem 1.5rem;
+            border-radius: 2rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-close {
+            background: #334155;
+            color: white;
+            border: none;
+            padding: 0.7rem 1.5rem;
+            border-radius: 2rem;
+            cursor: pointer;
+        }
+
+        .pdf-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            padding-top: 1rem;
+            border-top: 1px solid #334155;
+            justify-content: flex-end;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            border-radius: 1rem;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            align-items: center;
+            justify-content: center;
+            z-index: 3000;
+        }
+
+        .modal-content img {
+            max-width: 90vw;
+            max-height: 85vh;
+            border-radius: 1rem;
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 20px;
+            right: 35px;
+            color: white;
+            font-size: 2rem;
+            cursor: pointer;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 2rem;
+            font-size: 0.7rem;
+            color: #5b6e8c;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 25px;
+            right: 25px;
+            background: #10b981;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 50px;
+            font-weight: 600;
+            z-index: 1100;
+            animation: slideIn 0.3s ease;
+        }
+
+        .toast.error {
+            background: #ef4444;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @media (max-width: 700px) {
+            .clients-grid {
+                grid-template-columns: 1fr;
+            }
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .pattern-grid {
+                width: 260px;
+                gap: 10px;
+            }
+            .instagram-feed {
+                max-width: 100%;
+            }
+            .insta-info-grid {
+                grid-template-columns: 1fr;
+            }
+            .instagram-story-circle {
+                width: 60px;
+                height: 60px;
+            }
+            .instagram-story-avatar {
+                width: 50px;
+                height: 50px;
+                font-size: 1.3rem;
+            }
+        }
+        
+        /* Realtime badge */
+        .realtime-badge {
+            background: #10b981;
+            color: white;
+            padding: 0.2rem 0.8rem;
+            border-radius: 2rem;
+            font-size: 0.65rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            margin-left: 10px;
+            animation: pulseGlow 2s infinite;
+        }
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+            50% { opacity: 0.8; box-shadow: 0 0 0 5px rgba(16, 185, 129, 0); }
+        }
+    </style>
+</head>
+<body>
+
+<!-- STEP 1: EMAIL + OTP VERIFICATION -->
+<div id="preAuthContainer" class="pre-auth-container">
+    <div class="pre-auth-card">
+        <div class="e-neon-loader">
+            <div class="neon-letter">E</div>
+            <div class="neon-text">EMPTY SECURE PORTAL</div>
+        </div>
+        <h2 style="color: #2563eb;"><i class="fas fa-envelope"></i> Step 1: Email Verification</h2>
+        <p style="color: whitesmoke;">Enter your registered email to receive OTP</p>
+        <input type="email" id="preAuthEmail" class="pre-auth-input" placeholder="Enter your email" autofocus>
+        <button id="preAuthSendBtn" class="pre-auth-btn"><i class="fas fa-paper-plane"></i> Send OTP</button>
+        <div id="preAuthError" class="pre-auth-error"></div>
+        
+        <div id="preAuthOtpSection" style="display: none; margin-top: 1rem;">
+            <input type="text" id="preAuthOtp" class="pre-auth-input" placeholder="Enter 6-digit OTP" maxlength="6">
+            <button id="preAuthVerifyBtn" class="pre-auth-btn"><i class="fas fa-check-circle"></i> Verify & Continue</button>
+            <button id="preAuthResendBtn" class="pre-auth-resend"><i class="fas fa-redo-alt"></i> Resend OTP</button>
+        </div>
+    </div>
+</div>
+
+<!-- STEP 2: PASSWORD VERIFICATION -->
+<div id="passwordOverlay" class="password-overlay" style="display: none;">
+    <div class="password-card">
+        <div class="e-neon-loader">
+            <div class="neon-letter">E</div>
+            <div class="neon-text">STEP 2: PASSWORD</div>
+        </div>
+        <h2><i class="fas fa-lock"></i> Master Password</h2>
+        <p>Enter the secure password to continue</p>
+        <input type="password" id="passwordInput" class="password-input" placeholder="Enter password" autofocus>
+        <button id="loginBtn" class="login-btn"><i class="fas fa-unlock-alt"></i> Verify Password</button>
+        <div id="loginError" class="error-msg"></div>
+        <div class="encryption-badge"><i class="fas fa-shield-alt"></i> Encrypted</div>
+    </div>
+</div>
+
+<!-- STEP 3: PATTERN VERIFICATION -->
+<div id="patternOverlay" class="pattern-overlay" style="display: none;">
+    <div class="pattern-card">
+        <div class="e-neon-loader">
+            <div class="neon-letter">E</div>
+            <div class="neon-text">STEP 3: PATTERN</div>
+        </div>
+        <h2><i class="fas fa-fingerprint"></i> Pattern Verification</h2>
+        <p>Draw the correct pattern to access portal</p>
+        <div class="pattern-grid" id="patternGrid"></div>
+        <div class="pattern-visual" id="patternVisual"></div>
+        <div class="pattern-sequence" id="patternSequence"></div>
+        <button id="verifyPatternBtn" class="pattern-btn"><i class="fas fa-check-circle"></i> Verify Pattern</button>
+        <button id="resetPatternBtn" class="reset-pattern-btn"><i class="fas fa-undo-alt"></i> Reset Pattern</button>
+        <div id="patternError" class="error-msg"></div>
+    </div>
+</div>
+
+<!-- STEP 4: CLIENT PORTAL -->
+<div id="clientPortal" class="client-portal">
+    <div class="container">
+        <div class="glass-header">
+            <div class="title-section">
+                <h1 id="headerTitle"><i class="fas fa-database"></i> Empty Client Directory <span class="realtime-badge"><i class="fas fa-bolt"></i> LIVE SYNC</span></h1>
+                <p>3-Layer Authentication </p>
+            </div>
+            <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+                <div class="view-toggle">
+                    <button class="toggle-btn active" id="toggleNormalBtn"><i class="fas fa-table"></i> Database View</button>
+                    <button class="toggle-btn" id="toggleInstagramBtn"><i class="fab fa-instagram"></i> Instagram View</button>
+                </div>
+                <div class="security-badge"><i class="fas fa-fingerprint"></i> 3FA Active</div>
+                <div class="status-badge"><span class="online-dot"></span><span id="connectionStatus">Connected to Firebase</span></div>
+                <button id="logoutBtn" class="logout-btn"><i class="fas fa-sign-out-alt"></i> Logout</button>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="stat-card"><i class="fas fa-users"></i><div class="stat-info"><span id="totalRegular">0</span><p>Regular Clients</p></div></div>
+            <div class="stat-card"><i class="fab fa-instagram"></i><div class="stat-info"><span id="totalInstagram">0</span><p>Instagram Clients</p></div></div>
+            <div class="stat-card"><i class="fas fa-image"></i><div class="stat-info"><span id="totalMedia">0</span><p id="mediaLabel">Total Media</p></div></div>
+            <div class="stat-card clickable" id="collegeStatCard">
+                <i class="fas fa-university"></i>
+                <div class="stat-info">
+                    <span id="totalColleges">0</span>
+                    <p id="collegeLabel">Unique Colleges <i class="fas fa-chevron-right" style="font-size:0.6rem;"></i></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search & Filter -->
+        <div class="search-bar">
+            <div class="search-input-wrapper"><i class="fa-brands fa-searchengin" style="color: rgb(255, 212, 59);"></i><input type="text" id="searchInput" placeholder="Search clients..."></div>
+            <div class="filter-buttons">
+                <button class="filter-btn active" data-filter="all">All</button>
+                <button class="filter-btn" data-filter="regular">Regular Only</button>
+                <button class="filter-btn" data-filter="instagram">Instagram Only</button>
+                <button class="filter-btn" data-filter="with-media">With Media</button>
+            </div>
+            <button id="refreshBtn" class="refresh-btn"><i class="fas fa-sync-alt"></i> Refresh</button>
+        </div>
+
+        <!-- Database View -->
+        <div id="normalView" class="view-normal">
+            <div id="clientsContainer">
+                <div class="empty-state">
+                    <div class="endless-loader">
+                        <div class="loop"></div>
+                        <div class="loop"></div>
+                        <div class="loop"></div>
+                    </div>
+                    <h3>Loading regular clients...</h3>
+                </div>
+            </div>
+        </div>
+
+        <!-- Instagram View -->
+        <div id="instagramView" class="view-instagram">
+            <div class="instagram-story-bar" id="instagramStoryBar">
+                <div class="instagram-story-container" id="instagramStoryContainer">
+                    <div style="text-align: center; padding: 0.5rem; color: #ffffff;">
+                        <div class="endless-loader" style="transform: scale(0.7); margin: 0 auto;"></div>
+                        <p style="margin-top: 0.5rem;">Loading stories...</p>
+                    </div>
+                </div>
+            </div>
+            <div id="instagramFeed">
+                <div class="empty-state">
+                    <div class="endless-loader">
+                        <div class="loop"></div>
+                        <div class="loop"></div>
+                        <div class="loop"></div>
+                    </div>
+                    <h3>Loading Instagram feed...</h3>
+                </div>
+            </div>
+        </div>
+
+        <footer id="footerText"><i class="fas fa-database"></i> Database View - Dark Professional Theme | 🔥 Firebase Realtime Sync Active</footer>
+    </div>
+</div>
+
+<!-- College Detail Modal -->
+<div id="collegeModal" class="college-modal">
+    <div class="college-modal-content">
+        <div class="college-modal-header">
+            <h2><i class="fas fa-university"></i> College-wise Student Details</h2>
+            <button class="close-college-modal" onclick="closeCollegeModal()"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="college-modal-body" id="collegeModalBody"></div>
+    </div>
+</div>
+
+<!-- Profile Modal -->
+<div id="profileModal" class="profile-modal">
+    <div class="profile-modal-content">
+        <div class="profile-header">
+            <h2><i class="fas fa-user-circle"></i> <span id="modalClientName">Client Profile</span></h2>
+            <button class="close-profile-btn" onclick="closeProfileModal()"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="profile-body" id="profileBody"></div>
+    </div>
+</div>
+
+<!-- Image Modal -->
+<div id="imageModal" class="modal"><span class="close-modal">&times;</span><div class="modal-content"><img id="modalImage" src=""></div></div>
+
+<script>
+    // ============ FIREBASE CONFIGURATION ============
+    const firebaseConfig = {
+        apiKey: "AIzaSyAFfvPcJoEQX5dXz-ydiZeNYzMWyKRL4v4",
+        authDomain: "clientportal-ac73d.firebaseapp.com",
+        projectId: "clientportal-ac73d",
+        storageBucket: "clientportal-ac73d.firebasestorage.app",
+        messagingSenderId: "128645562994",
+        appId: "1:128645562994:web:dcfcda9fab344c47c678eb"
+    };
+
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    // ============ CONSTANTS ============
+    const ENCRYPTED_CLIENT_PASSWORD = "c70976c1180537e593bc60ab44cbc42d63c843bed299523f70c3313c8afd0a01";
+    const CORRECT_PATTERN = ["top-left", "center", "bottom-right", "center"];
+    const OTP_API_URL = "https://otp-server-new.onrender.com";
+
+    const POSITIONS = [
+        { name: "top-left", icon: "⭐", label: "Star" },
+        { name: "top-center", icon: "💎", label: "Diamond" },
+        { name: "top-right", icon: "🔮", label: "Crystal" },
+        { name: "center-left", icon: "🌙", label: "Moon" },
+        { name: "center", icon: "🔘", label: "Center" },
+        { name: "center-right", icon: "☀️", label: "Sun" },
+        { name: "bottom-left", icon: "🌊", label: "Wave" },
+        { name: "bottom-center", icon: "⛰️", label: "Mountain" },
+        { name: "bottom-right", icon: "🔥", label: "Fire" }
+    ];
+
+    // Data Stores
+    let regularClients = [];
+    let instagramClients = [];
+    let searchQuery = '';
+    let currentFilter = 'all';
+    let currentView = 'normal';
+    let currentProfileClient = null;
+    let authorizedEmails = [];
+    let unsubscribeRegular = null;
+    let unsubscribeInstagram = null;
+
+    // OTP Variables
+    let preAuthUserEmail = '';
+    let preAuthTimer = null;
+
+    // Pattern variables
+    let currentPatternSequence = [];
+    let gridElements = [];
+
+    // ==================== LOGIN HISTORY - SAVE TO FIRESTORE ====================
+    async function saveLoginHistory(status, stage, email) {
+        try {
+            await db.collection('loginHistory').add({
+                date: new Date().toLocaleString(),
+                timestamp: new Date().toISOString(),
+                status: status,
+                stage: stage,
+                email: email,
+                ip: "127.0.0.1",
+                browser: navigator.userAgent.includes('Chrome') ? 'Chrome' : 
+                         navigator.userAgent.includes('Firefox') ? 'Firefox' :
+                         navigator.userAgent.includes('Safari') ? 'Safari' : 'Other',
+                userAgent: navigator.userAgent
+            });
+            console.log("✅ Login history saved to Firebase:", status, stage, email);
+        } catch(error) {
+            console.error("Error saving login history:", error);
+        }
+    }
+
+    // ==================== HELPER FUNCTIONS ====================
+    function safeSetSession(key, value) {
+        try { sessionStorage.setItem(key, value); } catch(e) { console.warn('Storage blocked:', e); }
+    }
+
+    function safeGetSession(key) {
+        try { return sessionStorage.getItem(key); } catch(e) { return null; }
+    }
+
+    async function hashPassword(password) {
+        const encoder = new TextEncoder();
+        const data = encoder.encode(password);
+        const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function escapeHtml(str) { if (!str) return ''; return str.replace(/[&<>]/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' }[m])); }
+
+    function showToast(message, isError = false) {
+        const toast = document.createElement('div');
+        toast.className = `toast ${isError ? 'error' : ''}`;
+        toast.innerHTML = `<i class="fas ${isError ? 'fa-exclamation-triangle' : 'fa-check-circle'}"></i> ${message}`;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+
+    // ==================== AUTHORIZED EMAILS ====================
+    async function loadAuthorizedEmails() {
+        try {
+            const docRef = db.collection('authorizedEmails').doc('emails');
+            const docSnap = await docRef.get();
+            authorizedEmails = docSnap.exists ? docSnap.data().list || [] : [];
+        } catch(e) { console.error('Error loading authorized emails:', e); }
+    }
+
+    // ==================== OTP FUNCTIONS WITH HISTORY ====================
+    async function sendOTP(email) {
+        try {
+            const response = await fetch(`${OTP_API_URL}/api/send-otp`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email })
+            });
+            return await response.json();
+        } catch(error) {
+            return { success: false, message: 'Failed to connect to server' };
+        }
+    }
+
+    async function verifyOTP(email, otp) {
+        try {
+            const response = await fetch(`${OTP_API_URL}/api/verify-otp`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, otp })
+            });
+            return await response.json();
+        } catch(error) {
+            return { success: false, message: 'Failed to connect to server' };
+        }
+    }
+
+    // ==================== STEP 1: EMAIL + OTP ====================
+    const preAuthContainer = document.getElementById('preAuthContainer');
+    const preAuthEmailInput = document.getElementById('preAuthEmail');
+    const preAuthSendBtn = document.getElementById('preAuthSendBtn');
+    const preAuthError = document.getElementById('preAuthError');
+    const preAuthOtpSection = document.getElementById('preAuthOtpSection');
+    const preAuthOtpInput = document.getElementById('preAuthOtp');
+    const preAuthVerifyBtn = document.getElementById('preAuthVerifyBtn');
+    const preAuthResendBtn = document.getElementById('preAuthResendBtn');
+
+    async function checkEmailAuthorized(email) {
+        await loadAuthorizedEmails();
+        return authorizedEmails.includes(email);
+    }
+
+    preAuthSendBtn.addEventListener('click', async () => {
+        const email = preAuthEmailInput.value.trim().toLowerCase();
+
+        if (!email) {
+            preAuthError.innerText = 'Please enter your email address';
+            return;
+        }
+
+        preAuthError.innerText = '';
+        preAuthSendBtn.disabled = true;
+        preAuthSendBtn.innerHTML = '<span class="spinner"></span> Sending...';
+
+        const isAuthorized = await checkEmailAuthorized(email);
+
+        if (!isAuthorized) {
+            preAuthError.innerText = '❌ This email is not authorized. Please contact admin.';
+            preAuthSendBtn.disabled = false;
+            preAuthSendBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Send OTP';
+            await saveLoginHistory("failed", "email_not_authorized", email);
+            return;
+        }
+
+        const result = await sendOTP(email);
+
+        if (result.success) {
+            preAuthUserEmail = email;
+            preAuthOtpSection.style.display = 'block';
+            preAuthError.innerHTML = '<span style="color:#22c55e;">✅ OTP sent! Check your email.</span>';
+            startOtpTimer();
+            preAuthOtpInput.focus();
+            await saveLoginHistory("info", "otp_sent", email);
+        } else {
+            preAuthError.innerText = result.message || 'Failed to send OTP. Please try again.';
+            await saveLoginHistory("failed", "otp_send_failed", email);
+        }
+
+        preAuthSendBtn.disabled = false;
+        preAuthSendBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Send OTP';
+    });
+
+    preAuthVerifyBtn.addEventListener('click', async () => {
+        const otp = preAuthOtpInput.value.trim();
+
+        if (!otp || otp.length !== 6) {
+            preAuthError.innerText = 'Please enter 6-digit OTP';
+            return;
+        }
+
+        preAuthError.innerText = '';
+        preAuthVerifyBtn.disabled = true;
+        preAuthVerifyBtn.innerHTML = '<span class="spinner"></span> Verifying...';
+
+        const result = await verifyOTP(preAuthUserEmail, otp);
+
+        if (result.success) {
+            await saveLoginHistory("success", "otp_verified", preAuthUserEmail);
+            preAuthContainer.style.display = 'none';
+            document.getElementById('passwordOverlay').style.display = 'flex';
+            document.getElementById('passwordInput').focus();
+            if (preAuthTimer) clearInterval(preAuthTimer);
+        } else {
+            await saveLoginHistory("failed", "otp_failed", preAuthUserEmail);
+            preAuthError.innerText = result.message || 'Invalid OTP. Please try again.';
+        }
+
+        preAuthVerifyBtn.disabled = false;
+        preAuthVerifyBtn.innerHTML = '<i class="fas fa-check-circle"></i> Verify & Continue';
+    });
+
+    function startOtpTimer() {
+        if (preAuthTimer) clearInterval(preAuthTimer);
+        let timeLeft = 60;
+        preAuthResendBtn.disabled = true;
+        preAuthResendBtn.style.opacity = '0.5';
+
+        preAuthTimer = setInterval(() => {
+            timeLeft--;
+            if (timeLeft <= 0) {
+                clearInterval(preAuthTimer);
+                preAuthResendBtn.disabled = false;
+                preAuthResendBtn.style.opacity = '1';
+                preAuthResendBtn.innerHTML = '<i class="fas fa-redo-alt"></i> Resend OTP';
+            } else {
+                preAuthResendBtn.innerHTML = `<i class="fas fa-clock"></i> Resend OTP (${timeLeft}s)`;
+            }
+        }, 1000);
+    }
+
+    preAuthResendBtn.addEventListener('click', async () => {
+        preAuthResendBtn.disabled = true;
+        preAuthResendBtn.innerHTML = '<span class="spinner"></span> Sending...';
+
+        const result = await sendOTP(preAuthUserEmail);
+
+        if (result.success) {
+            preAuthError.innerHTML = '<span style="color:#22c55e;">✅ New OTP sent!</span>';
+            startOtpTimer();
+            setTimeout(() => { preAuthError.innerHTML = ''; }, 3000);
+            await saveLoginHistory("info", "otp_resent", preAuthUserEmail);
+        } else {
+            preAuthError.innerText = result.message || 'Failed to send OTP';
+            await saveLoginHistory("failed", "otp_resend_failed", preAuthUserEmail);
+        }
+
+        preAuthResendBtn.disabled = false;
+        preAuthResendBtn.innerHTML = '<i class="fas fa-redo-alt"></i> Resend OTP';
+    });
+
+    preAuthEmailInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') preAuthSendBtn.click(); });
+    preAuthOtpInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') preAuthVerifyBtn.click(); });
+
+    // ==================== STEP 2: PASSWORD ====================
+    const passwordOverlay = document.getElementById('passwordOverlay');
+    const patternOverlay = document.getElementById('patternOverlay');
+    const clientPortal = document.getElementById('clientPortal');
+    const passwordInput = document.getElementById('passwordInput');
+    const loginBtn = document.getElementById('loginBtn');
+    const loginError = document.getElementById('loginError');
+    const verifyPatternBtn = document.getElementById('verifyPatternBtn');
+    const resetPatternBtn = document.getElementById('resetPatternBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const connectionStatus = document.getElementById('connectionStatus');
+
+    async function handleEncryptedLogin() {
+        const enteredPassword = passwordInput.value;
+        if (!enteredPassword) { loginError.innerText = 'Please enter password'; return; }
+        loginBtn.innerHTML = '<i class="fas fa-spinner fa-pulse"></i> Verifying...';
+        loginBtn.disabled = true;
+        const enteredHash = await hashPassword(enteredPassword);
+        if (enteredHash === ENCRYPTED_CLIENT_PASSWORD) {
+            await saveLoginHistory("success", "password_verified", preAuthUserEmail);
+            loginError.innerText = '';
+            loginError.style.color = '#22c55e';
+            loginError.innerText = '✅ Password verified! Loading pattern screen...';
+            setTimeout(() => {
+                passwordOverlay.style.display = 'none';
+                patternOverlay.style.display = 'flex';
+                resetPattern();
+            }, 500);
+        } else {
+            await saveLoginHistory("failed", "password_failed", preAuthUserEmail);
+            loginError.innerText = '❌ Incorrect password. Access denied.';
+            passwordInput.value = '';
+            passwordInput.focus();
+        }
+        loginBtn.innerHTML = '<i class="fas fa-unlock-alt"></i> Verify Password';
+        loginBtn.disabled = false;
+    }
+
+    // ==================== STEP 3: PATTERN ====================
+    function createPatternGrid() {
+        const container = document.getElementById('patternGrid');
+        container.innerHTML = '';
+        gridElements = [];
+        POSITIONS.forEach((pos) => {
+            const cell = document.createElement('div');
+            cell.className = 'pattern-cell';
+            cell.setAttribute('data-pos', pos.name);
+            cell.innerHTML = `<div class="cell-icon">${pos.icon}</div><div class="cell-label">${pos.label}</div>`;
+            cell.onclick = () => recordPatternTouch(pos.name);
+            container.appendChild(cell);
+            gridElements.push(cell);
+        });
+    }
+
+    function recordPatternTouch(position) {
+        if (currentPatternSequence.length < 4) {
+            currentPatternSequence.push(position);
+            const cell = gridElements.find(cell => cell.getAttribute('data-pos') === position);
+            if (cell) {
+                cell.classList.add('selected');
+                setTimeout(() => cell.classList.remove('selected'), 200);
+            }
+            updatePatternVisual();
+            updatePatternSequenceDisplay();
+        }
+    }
+
+    function updatePatternVisual() {
+        const visualContainer = document.getElementById('patternVisual');
+        visualContainer.innerHTML = '';
+        for (let i = 0; i < 4; i++) {
+            const dot = document.createElement('div');
+            dot.className = 'pattern-dot-indicator';
+            if (i < currentPatternSequence.length) {
+                dot.classList.add('filled');
+                const pos = currentPatternSequence[i];
+                const posData = POSITIONS.find(p => p.name === pos);
+                dot.innerHTML = posData ? posData.icon : (i + 1);
+            } else {
+                dot.innerHTML = i + 1;
+            }
+            visualContainer.appendChild(dot);
+        }
+    }
+
+    function updatePatternSequenceDisplay() {
+        const sequenceDiv = document.getElementById('patternSequence');
+        const icons = currentPatternSequence.map(pos => {
+            const posData = POSITIONS.find(p => p.name === pos);
+            return posData ? posData.icon : pos;
+        });
+        if (currentPatternSequence.length === 0) {
+            sequenceDiv.innerHTML = '';
+        } else {
+            sequenceDiv.innerHTML = `${icons.join(' → ')} (${currentPatternSequence.length}/4)`;
+        }
+    }
+
+    function resetPattern() {
+        currentPatternSequence = [];
+        updatePatternVisual();
+        updatePatternSequenceDisplay();
+        document.getElementById('patternError').innerText = '';
+    }
+
+    async function verifyPatternLocally() {
+        if (currentPatternSequence.length !== 4) {
+            document.getElementById('patternError').innerText = `Please complete the pattern (${currentPatternSequence.length}/4 touches)`;
+            return false;
+        }
+
+        let isCorrect = true;
+        for (let i = 0; i < 4; i++) {
+            if (currentPatternSequence[i] !== CORRECT_PATTERN[i]) {
+                isCorrect = false;
+                break;
+            }
+        }
+
+        if (isCorrect) {
+            await saveLoginHistory("success", "full_access", preAuthUserEmail);
+            document.getElementById('patternError').innerText = '';
+            showClientPortal();
+            return true;
+        } else {
+            await saveLoginHistory("failed", "pattern_failed", preAuthUserEmail);
+            document.getElementById('patternError').innerText = '❌ Incorrect pattern! Access denied.';
+            resetPattern();
+            return false;
+        }
+    }
+
+    function showClientPortal() {
+        patternOverlay.style.display = 'none';
+        clientPortal.style.display = 'block';
+        safeSetSession('client_logged_in', 'true');
+        switchToDatabaseTheme();
+        startFirebaseRealtimeSync();
+    }
+
+    // ==================== FIREBASE REAL-TIME SYNC ====================
+    function startFirebaseRealtimeSync() {
+        showToast('🔥 Firebase Realtime Sync Activated! Changes appear instantly.', false);
+
+        unsubscribeRegular = db.collection('regularClients')
+            .onSnapshot((snapshot) => {
+                regularClients = [];
+                snapshot.forEach(doc => {
+                    regularClients.push({ id: doc.id, ...doc.data() });
+                });
+                updateStats();
+                updateCollegeStats();
+                if (currentView === 'normal') renderNormalView();
+                else renderInstagramView();
+            }, (error) => {
+                console.error('Regular clients error:', error);
+            });
+
+        unsubscribeInstagram = db.collection('instagramClients')
+            .onSnapshot((snapshot) => {
+                instagramClients = [];
+                snapshot.forEach(doc => {
+                    instagramClients.push({ id: doc.id, ...doc.data() });
+                });
+                updateStats();
+                updateCollegeStats();
+                if (currentView === 'normal') renderNormalView();
+                else renderInstagramView();
+            }, (error) => {
+                console.error('Instagram clients error:', error);
+            });
+
+        if (connectionStatus) connectionStatus.innerHTML = 'Firebase Live ✅';
+    }
+
+    // ==================== THEME SWITCHING ====================
+    function switchToDatabaseTheme() {
+        document.body.classList.remove('instagram-theme');
+        document.body.classList.add('database-theme');
+        document.getElementById('headerTitle').innerHTML = '<i class="fas fa-database"></i> Client Directory <span class="realtime-badge"><i class="fas fa-bolt"></i> LIVE SYNC</span>';
+        document.getElementById('footerText').innerHTML = '<i class="fas fa-database"></i> Database View - Dark Professional Theme | 🔥 Firebase Realtime Sync Active';
+        document.getElementById('mediaLabel').innerHTML = 'Regular Media';
+    }
+
+    function switchToInstagramTheme() {
+        document.body.classList.remove('database-theme');
+        document.body.classList.add('instagram-theme');
+        document.getElementById('headerTitle').innerHTML = '<i class="fab fa-instagram"></i> Instagram Client Feed <span class="realtime-badge"><i class="fas fa-bolt"></i> LIVE SYNC</span>';
+        document.getElementById('footerText').innerHTML = '<i class="fab fa-instagram"></i> Instagram View - Dark Social Theme | 🔥 Firebase Realtime Sync Active';
+        document.getElementById('mediaLabel').innerHTML = 'Instagram Media';
+    }
+
+    function updateStats() {
+        document.getElementById('totalRegular').innerText = regularClients.length;
+        document.getElementById('totalInstagram').innerText = instagramClients.length;
+
+        let totalMedia = 0;
+        if (currentView === 'normal') {
+            regularClients.forEach(c => totalMedia += (c.screenshots?.length || 0));
+        } else {
+            instagramClients.forEach(c => totalMedia += (c.screenshots?.length || 0));
+        }
+        document.getElementById('totalMedia').innerText = totalMedia;
+    }
+
+    // ==================== COLLEGE STATS ====================
+    function normalizeCollegeName(name) {
+        if (!name) return '';
+        let normalized = name.trim().toLowerCase();
+        normalized = normalized.replace(/[-_\s]+/g, ' ');
+        normalized = normalized.replace(/[^a-z0-9\s]/g, '');
+        normalized = normalized.replace(/\s+/g, ' ').trim();
+        return normalized;
+    }
+
+    function getCollegeStats() {
+        let clientsToCount = [];
+
+        if (currentView === 'normal') {
+            clientsToCount = [...regularClients, ...instagramClients];
+        } else {
+            clientsToCount = [...instagramClients];
+        }
+
+        const collegeMap = new Map();
+
+        clientsToCount.forEach(client => {
+            if (client.college && client.college.trim() !== '') {
+                const rawName = client.college.trim();
+                const normalizedKey = normalizeCollegeName(rawName);
+                if (!collegeMap.has(normalizedKey)) {
+                    collegeMap.set(normalizedKey, {
+                        displayName: rawName,
+                        students: []
+                    });
+                }
+                collegeMap.get(normalizedKey).students.push({
+                    id: client.id,
+                    name: client.name || 'Unnamed',
+                    contact: client.contact,
+                    type: client.type || (client.instagramId ? 'instagram' : 'regular'),
+                    appId: client.appId,
+                    instagramId: client.instagramId
+                });
+            }
+        });
+
+        const colleges = Array.from(collegeMap.entries()).map(([key, data]) => ({
+            normalizedKey: key,
+            displayName: data.displayName,
+            students: data.students,
+            count: data.students.length
+        })).sort((a, b) => b.count - a.count);
+
+        return {
+            total: colleges.length,
+            colleges: colleges,
+            breakdown: colleges.slice(0, 3)
+        };
+    }
+
+    function updateCollegeStats() {
+        const stats = getCollegeStats();
+        const collegeSpan = document.getElementById('totalColleges');
+        const collegeLabel = document.getElementById('collegeLabel');
+
+        if (currentView === 'normal') {
+            collegeLabel.innerHTML = 'Unique Colleges <i class="fas fa-chevron-right" style="font-size:0.6rem;"></i><span style="font-size:0.55rem; margin-left:5px;">(All)</span>';
+        } else {
+            collegeLabel.innerHTML = 'Unique Colleges <i class="fas fa-chevron-right" style="font-size:0.6rem;"></i><span style="font-size:0.55rem; margin-left:5px;">(Instagram)</span>';
+        }
+
+        collegeSpan.classList.add('college-count-update');
+        collegeSpan.innerText = stats.total;
+        setTimeout(() => collegeSpan.classList.remove('college-count-update'), 500);
+    }
+
+    function showCollegeDetails() {
+        const stats = getCollegeStats();
+        const modalBody = document.getElementById('collegeModalBody');
+
+        if (stats.colleges.length === 0) {
+            modalBody.innerHTML = '<div class="empty-student"><i class="fas fa-graduation-cap" style="font-size:3rem; margin-bottom:1rem; display:block;"></i><p>No college data available</p></div>';
+            document.getElementById('collegeModal').style.display = 'flex';
+            return;
+        }
+
+        let html = '';
+        stats.colleges.forEach(college => {
+            html += `
+                <div class="college-group">
+                    <div class="college-group-header" onclick="toggleCollegeStudents(this)">
+                        <div class="college-name">
+                            <i class="fas fa-university"></i>
+                            ${escapeHtml(college.displayName)}
+                        </div>
+                        <div class="college-count-badge">${college.count} Student${college.count !== 1 ? 's' : ''}</div>
+                    </div>
+                    <div class="student-list" style="display: block;">
+            `;
+
+            college.students.forEach(student => {
+                const typeLabel = student.type === 'instagram' ? 'Instagram' : 'Regular';
+                const typeClass = student.type === 'instagram' ? 'instagram' : '';
+                const idDisplay = student.type === 'instagram' ? student.instagramId : student.appId;
+
+                html += `
+                    <div class="student-item">
+                        <div class="student-info">
+                            <div class="student-icon">
+                                <i class="fas ${student.type === 'instagram' ? 'fa-instagram' : 'fa-user'}"></i>
+                            </div>
+                            <div class="student-details">
+                                <div class="student-name">${escapeHtml(student.name)}</div>
+                                <div class="student-id">${escapeHtml(idDisplay || 'N/A')} • ${escapeHtml(student.contact || 'No contact')}</div>
+                            </div>
+                        </div>
+                        <div class="student-type-badge ${typeClass}">${typeLabel}</div>
+                    </div>
+                `;
+            });
+
+            html += `</div></div>`;
+        });
+
+        modalBody.innerHTML = html;
+        document.getElementById('collegeModal').style.display = 'flex';
+    }
+
+    function toggleCollegeStudents(header) {
+        const studentList = header.nextElementSibling;
+        if (studentList.style.display === 'none') {
+            studentList.style.display = 'block';
+        } else {
+            studentList.style.display = 'none';
+        }
+    }
+
+    function closeCollegeModal() {
+        document.getElementById('collegeModal').style.display = 'none';
+    }
+
+    // ==================== FILTERING ====================
+    function getAllClients() {
+        let all = [];
+        if (currentFilter === 'regular' || currentFilter === 'all') {
+            all.push(...regularClients.map(c => ({ ...c, type: 'regular' })));
+        }
+        if (currentFilter === 'instagram' || currentFilter === 'all') {
+            all.push(...instagramClients.map(c => ({ ...c, type: 'instagram' })));
+        }
+
+        if (searchQuery.trim()) {
+            const q = searchQuery.trim().toLowerCase();
+            all = all.filter(c => 
+                (c.name?.toLowerCase().includes(q)) || 
+                (c.appId?.toLowerCase().includes(q)) || 
+                (c.instagramId?.toLowerCase().includes(q)) ||
+                (c.contact?.toLowerCase().includes(q)) ||
+                (c.college?.toLowerCase().includes(q))
+            );
+        }
+
+        if (currentFilter === 'with-media') {
+            all = all.filter(c => c.screenshots && c.screenshots.length > 0);
+        }
+
+        return all;
+    }
+
+    // ==================== RENDER FUNCTIONS ====================
+    function renderNormalView() {
+        const allClients = getAllClients();
+        const container = document.getElementById('clientsContainer');
+
+        if (allClients.length === 0) {
+            container.innerHTML = `<div class="empty-state"><i class="fas fa-database"></i><h3>No clients found</h3><p>Regular clients: ${regularClients.length} | Instagram clients: ${instagramClients.length}</p></div>`;
+            return;
+        }
+
+        let gridHTML = `<div class="clients-grid">`;
+        allClients.forEach((client) => {
+            if (client.type === 'regular') {
+                const name = escapeHtml(client.name || 'Unnamed');
+                const appId = escapeHtml(client.appId || 'N/A');
+                const contact = escapeHtml(client.contact || 'N/A');
+                const college = escapeHtml(client.college || 'Not specified');
+                const screenshots = client.screenshots || [];
+                let screenshotsHTML = '';
+                if (screenshots.length > 0) {
+                    screenshotsHTML = `<div class="screenshot-section"><div class="screenshot-label"><i class="fas fa-receipt"></i> Screenshots (${screenshots.length})</div><div class="screenshot-thumbnails">`;
+                    screenshots.slice(0, 3).forEach(ss => { screenshotsHTML += `<img src="${ss}" class="thumb-img" onclick="event.stopPropagation(); openImageModal('${ss}')">`; });
+                    if (screenshots.length > 3) screenshotsHTML += `<div class="thumb-img" style="background:#334155; display:flex; align-items:center; justify-content:center;">+${screenshots.length-3}</div>`;
+                    screenshotsHTML += `</div></div>`;
+                } else {
+                    screenshotsHTML = `<div class="screenshot-section"><div class="screenshot-label"><i class="fas fa-image-slash"></i> Screenshots</div><div class="no-screenshot">No screenshots uploaded</div></div>`;
+                }
+                gridHTML += `
+                    <div class="client-card" onclick="showFullProfile('${client.id}', 'regular')">
+                        <div class="card-header">
+                            <div class="client-name"><i class="fas fa-user-circle"></i> ${name}</div>
+                            <div class="app-badge">${appId}</div>
+                        </div>
+                        <div class="card-body">
+                            <div class="info-row"><i class="fas fa-phone-alt"></i><span class="info-label">Contact</span><span class="info-value">${contact}</span></div>
+                            <div class="info-row"><i class="fas fa-university"></i><span class="info-label">College</span><span class="info-value">${college}</span></div>
+                            ${screenshotsHTML}
+                            <button class="view-profile-btn" onclick="event.stopPropagation(); showFullProfile('${client.id}', 'regular')">View Profile</button>
+                        </div>
+                    </div>
+                `;
+            }
+        });
+        gridHTML += `</div>`;
+        container.innerHTML = gridHTML;
+    }
+
+    function renderInstagramView() {
+        const allClients = getAllClients();
+        const feedContainer = document.getElementById('instagramFeed');
+        const storyContainer = document.getElementById('instagramStoryContainer');
+
+        if (allClients.length === 0) {
+            feedContainer.innerHTML = `<div class="empty-state"><i class="fab fa-instagram"></i><h3>No Instagram clients found</h3><p>Instagram clients: ${instagramClients.length}</p></div>`;
+            storyContainer.innerHTML = '<div style="text-align: center; padding: 0.5rem; color: #ffffff;">No clients</div>';
+            return;
+        }
+
+        const instagramOnly = allClients.filter(c => c.type === 'instagram');
+
+        let storyHtml = '';
+        instagramOnly.slice(0, 15).forEach((client) => {
+            const hasScreenshots = client.screenshots && client.screenshots.length > 0;
+            const statusIcon = hasScreenshots ? '📷' : '👤';
+            storyHtml += `
+                <div class="instagram-story-item" onclick="showFullProfile('${client.id}', 'instagram')">
+                    <div class="instagram-story-circle">
+                        <div class="instagram-story-avatar">${statusIcon}</div>
+                    </div>
+                    <div class="instagram-story-name">${escapeHtml(client.name?.substring(0, 12))}${client.name?.length > 12 ? '...' : ''}</div>
+                </div>
+            `;
+        });
+        storyContainer.innerHTML = storyHtml;
+
+        let feedHtml = '';
+        allClients.forEach((client) => {
+            if (client.type === 'instagram') {
+                const name = escapeHtml(client.name || 'Unnamed');
+                const appId = escapeHtml(client.appId || 'N/A');
+                const instagramId = escapeHtml(client.instagramId || 'N/A');
+                const contact = escapeHtml(client.contact || 'N/A');
+                const college = escapeHtml(client.college || 'Not specified');
+                const screenshots = client.screenshots || [];
+                const postLinks = client.postLinks || '';
+                const registeredDate = client.createdAt ? new Date(client.createdAt).toLocaleDateString() : 'Recently';
+                const avatarIcon = (screenshots.length > 0) ? '📷' : '👤';
+
+                let postLinksHtml = '';
+                if (postLinks) {
+                    const links = postLinks.split('\n');
+                    postLinksHtml = `
+                        <div class="insta-post-links">
+                            <div class="insta-links-title"><i class="fas fa-link"></i> Instagram Posts</div>
+                            <div class="insta-links-list">
+                                ${links.slice(0, 3).map(link => `<a href="${link.trim()}" target="_blank" class="insta-link" onclick="event.stopPropagation()">🔗 View Post</a>`).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+
+                let screenshotsHtml = '';
+                if (screenshots.length > 0) {
+                    screenshotsHtml = `<div class="insta-screenshots-grid">`;
+                    screenshots.slice(0, 4).forEach((ss) => {
+                        screenshotsHtml += `<div class="insta-screenshot" onclick="event.stopPropagation(); openImageModal('${ss}')"><img src="${ss}"></div>`;
+                    });
+                    screenshotsHtml += `</div>`;
+                } else {
+                    screenshotsHtml = `<div class="insta-no-screenshot"><i class="fas fa-image-slash"></i> No media uploaded</div>`;
+                }
+
+                feedHtml += `
+                    <div class="insta-client-card" onclick="showFullProfile('${client.id}', 'instagram')">
+                        <div class="insta-card-header">
+                            <div class="insta-avatar">${avatarIcon}</div>
+                            <div class="insta-user-details">
+                                <div class="insta-name">${name}</div>
+                                <div class="insta-appid"><i class="fas fa-id-card"></i> App ID: ${appId}</div>
+                                <div class="insta-username"><i class="fab fa-instagram"></i> ${instagramId}</div>
+                            </div>
+                        </div>
+                        <div class="insta-info-grid">
+                            <div class="insta-info-item">
+                                <i class="fas fa-phone-alt"></i>
+                                <div>
+                                    <div class="insta-info-label">Contact</div>
+                                    <div class="insta-info-value">${contact}</div>
+                                </div>
+                            </div>
+                            <div class="insta-info-item">
+                                <i class="fas fa-university"></i>
+                                <div>
+                                    <div class="insta-info-label">College</div>
+                                    <div class="insta-info-value">${college}</div>
+                                </div>
+                            </div>
+                        </div>
+                        ${postLinksHtml}
+                        <div class="insta-screenshots">
+                            <div class="insta-screenshots-title"><i class="fas fa-receipt"></i> Media (${screenshots.length})</div>
+                            ${screenshotsHtml}
+                        </div>
+                        <div class="insta-card-footer">
+                            <div class="insta-date"><i class="far fa-calendar-alt"></i> Joined ${registeredDate}</div>
+                            <div class="insta-actions">
+                                <button class="insta-action" onclick="event.stopPropagation(); downloadClientData('${client.id}', 'instagram')"><i class="fas fa-download"></i> JSON</button>
+                                <button class="insta-action insta-action-pdf" onclick="event.stopPropagation(); downloadClientPDF('${client.id}', 'instagram')"><i class="fas fa-file-pdf"></i> PDF</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+        });
+        feedContainer.innerHTML = feedHtml;
+    }
+
+    // ==================== PROFILE & DOWNLOAD FUNCTIONS ====================
+    window.showFullProfile = function(clientId, type) {
+        let client;
+        if (type === 'regular') {
+            client = regularClients.find(c => c.id === clientId);
+        } else {
+            client = instagramClients.find(c => c.id === clientId);
+        }
+        if (!client) return;
+
+        currentProfileClient = client;
+        document.getElementById('modalClientName').innerText = client.name || 'Client Profile';
+
+        const registeredDate = client.createdAt ? new Date(client.createdAt).toLocaleDateString() : 'Not recorded';
+        const updatedDate = client.updatedAt ? new Date(client.updatedAt).toLocaleDateString() : 'Never';
+
+        let screenshotsHTML = '';
+        if (client.screenshots && client.screenshots.length > 0) {
+            screenshotsHTML = `<div class="profile-screenshots"><h4><i class="fas fa-receipt"></i> Media (${client.screenshots.length})</h4><div class="profile-screenshots-grid">`;
+            client.screenshots.forEach((ss) => {
+                screenshotsHTML += `<img src="${ss}" class="profile-screenshot-img" onclick="openImageModal('${ss}')">`;
+            });
+            screenshotsHTML += `</div></div>`;
+        } else {
+            screenshotsHTML = `<div class="profile-screenshots"><h4><i class="fas fa-image-slash"></i> Media</h4><p>No media uploaded.</p></div>`;
+        }
+
+        let postLinksHTML = '';
+        if (type === 'instagram' && client.postLinks) {
+            const links = client.postLinks.split('\n');
+            postLinksHTML = `<div class="profile-detail-row"><div class="profile-detail-label">Instagram Posts</div><div class="profile-detail-value">${links.map(link => `<a href="${link.trim()}" target="_blank" style="color:#38bdf8;">🔗 View Post</a><br>`).join('')}</div></div>`;
+        }
+
+        const idLabel = type === 'regular' ? 'App ID' : 'App ID';
+        const idValue = client.appId || 'N/A';
+        const secondIdLabel = type === 'regular' ? '' : 'Instagram ID';
+        const secondIdValue = type === 'regular' ? '' : client.instagramId;
+
+        document.getElementById('profileBody').innerHTML = `
+            <div id="pdfContent">
+                <div class="profile-detail-row"><div class="profile-detail-label">Client Name:</div><div class="profile-detail-value"><strong>${escapeHtml(client.name)}</strong></div></div>
+                <div class="profile-detail-row"><div class="profile-detail-label">${idLabel}:</div><div class="profile-detail-value">${escapeHtml(idValue)}</div></div>
+                ${secondIdLabel ? `<div class="profile-detail-row"><div class="profile-detail-label">${secondIdLabel}:</div><div class="profile-detail-value">${escapeHtml(secondIdValue)}</div></div>` : ''}
+                <div class="profile-detail-row"><div class="profile-detail-label">Contact:</div><div class="profile-detail-value">${escapeHtml(client.contact)}</div></div>
+                <div class="profile-detail-row"><div class="profile-detail-label">College:</div><div class="profile-detail-value">${escapeHtml(client.college || 'Not specified')}</div></div>
+                ${postLinksHTML}
+                <div class="profile-detail-row"><div class="profile-detail-label">Registered:</div><div class="profile-detail-value">${registeredDate}</div></div>
+                <div class="profile-detail-row"><div class="profile-detail-label">Last Updated:</div><div class="profile-detail-value">${updatedDate}</div></div>
+                ${screenshotsHTML}
+            </div>
+            <div class="pdf-actions">
+                <button class="btn-close" onclick="closeProfileModal()">Close</button>
+                <button class="btn-pdf" onclick="downloadAsPDF()">Download PDF with Images</button>
+            </div>
+        `;
+        document.getElementById('profileModal').style.display = 'flex';
+    };
+
+    window.closeProfileModal = function() { document.getElementById('profileModal').style.display = 'none'; };
+
+    window.downloadAsPDF = function() {
+        const element = document.getElementById('pdfContent');
+        const clientName = currentProfileClient?.name || 'Client';
+        const opt = { 
+            margin: [0.5, 0.5, 0.5, 0.5], 
+            filename: `${clientName.replace(/\s/g, '_')}_Profile.pdf`, 
+            image: { type: 'jpeg', quality: 0.98 }, 
+            html2canvas: { scale: 2, useCORS: true, logging: false },
+            jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' } 
+        };
+        showToast('📄 Generating PDF with images...');
+        html2pdf().set(opt).from(element).save().then(() => showToast('✅ PDF Downloaded!'));
+    };
+
+    window.downloadClientPDF = async function(clientId, type) {
+        let client;
+        if (type === 'regular') {
+            client = regularClients.find(c => c.id === clientId);
+        } else {
+            client = instagramClients.find(c => c.id === clientId);
+        }
+        if (!client) return;
+
+        showToast('📄 Generating PDF...');
+
+        const tempDiv = document.createElement('div');
+        tempDiv.style.padding = '20px';
+        tempDiv.style.background = '#1e293b';
+        tempDiv.style.color = '#ffffff';
+        tempDiv.style.fontFamily = 'Inter, sans-serif';
+
+        let screenshotsHTML = '';
+        if (client.screenshots && client.screenshots.length > 0) {
+            screenshotsHTML = '<div style="margin-top: 20px;"><h3 style="color: #38bdf8;">📸 Media Files</h3><div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px;">';
+            client.screenshots.forEach(ss => {
+                screenshotsHTML += `<img src="${ss}" style="width: 100px; height: 100px; object-fit: cover; border-radius: 8px; border: 1px solid #475569;">`;
+            });
+            screenshotsHTML += '</div></div>';
+        } else {
+            screenshotsHTML = '<div style="margin-top: 20px;"><p>No media uploaded.</p></div>';
+        }
+
+        let postLinksHTML = '';
+        if (type === 'instagram' && client.postLinks) {
+            const links = client.postLinks.split('\n');
+            postLinksHTML = '<div style="margin-top: 15px;"><h3 style="color: #38bdf8;">🔗 Instagram Posts</h3>';
+            links.forEach(link => {
+                if (link.trim()) {
+                    postLinksHTML += `<div><a href="${link.trim()}" style="color: #38bdf8;">${link.trim()}</a></div>`;
+                }
+            });
+            postLinksHTML += '</div>';
+        }
+
+        tempDiv.innerHTML = `
+            <div style="padding: 20px;">
+                <div style="text-align: center; margin-bottom: 20px;">
+                    <h1 style="color: #38bdf8; font-size: 24px;">Client Profile</h1>
+                    <p style="color: #94a3b8;">Generated on ${new Date().toLocaleString()}</p>
+                </div>
+                <div style="border-bottom: 1px solid #334155; margin-bottom: 15px;"></div>
+                <div><strong style="color: #38bdf8;">Name:</strong> ${escapeHtml(client.name)}</div>
+                <div style="margin-top: 10px;"><strong style="color: #38bdf8;">${type === 'regular' ? 'App ID' : 'App ID'}:</strong> ${escapeHtml(client.appId || 'N/A')}</div>
+                ${type === 'instagram' ? `<div style="margin-top: 10px;"><strong style="color: #38bdf8;">Instagram ID:</strong> ${escapeHtml(client.instagramId)}</div>` : ''}
+                <div style="margin-top: 10px;"><strong style="color: #38bdf8;">Contact:</strong> ${escapeHtml(client.contact)}</div>
+                <div style="margin-top: 10px;"><strong style="color: #38bdf8;">College:</strong> ${escapeHtml(client.college || 'Not specified')}</div>
+                <div style="margin-top: 10px;"><strong style="color: #38bdf8;">Registered:</strong> ${client.createdAt ? new Date(client.createdAt).toLocaleDateString() : 'Not recorded'}</div>
+                ${postLinksHTML}
+                ${screenshotsHTML}
+                <div style="margin-top: 30px; text-align: center; font-size: 12px; color: #5b6e8c; border-top: 1px solid #334155; padding-top: 15px;">
+                    <p>Secure Portal • 3-Layer Authentication</p>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(tempDiv);
+
+        const opt = {
+            margin: [0.5, 0.5, 0.5, 0.5],
+            filename: `${client.name.replace(/\s/g, '_')}_Profile.pdf`,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true, logging: false },
+            jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+        };
+
+        html2pdf().set(opt).from(tempDiv).save().then(() => {
+            document.body.removeChild(tempDiv);
+            showToast('✅ PDF Downloaded with images!');
+        }).catch(err => {
+            document.body.removeChild(tempDiv);
+            showToast('❌ Error generating PDF', true);
+        });
+    };
+
+    window.downloadClientData = function(clientId, type) {
+        const client = type === 'regular' ? regularClients.find(c => c.id === clientId) : instagramClients.find(c => c.id === clientId);
+        if (!client) return;
+        const data = {
+            clientInfo: {
+                name: client.name,
+                appId: client.appId,
+                instagramId: client.instagramId || null,
+                contact: client.contact,
+                college: client.college || 'Not specified',
+                registeredOn: client.createdAt || new Date().toISOString()
+            },
+            postLinks: client.postLinks || null,
+            media: client.screenshots || [],
+            totalMedia: (client.screenshots || []).length
+        };
+        const jsonStr = JSON.stringify(data, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${client.name.replace(/\s/g, '_')}_data.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`📥 Downloaded ${client.name}'s data`);
+    };
+
+    window.openImageModal = function(url) { 
+        document.getElementById('modalImage').src = url; 
+        document.getElementById('imageModal').style.display = 'flex'; 
+    };
+
+    function closeImageModal() { 
+        document.getElementById('imageModal').style.display = 'none'; 
+    }
+
+    // ==================== VIEW TOGGLE ====================
+    document.getElementById('toggleNormalBtn').addEventListener('click', () => {
+        currentView = 'normal';
+        document.getElementById('toggleNormalBtn').classList.add('active');
+        document.getElementById('toggleInstagramBtn').classList.remove('active');
+        document.getElementById('normalView').style.display = 'block';
+        document.getElementById('instagramView').style.display = 'none';
+        switchToDatabaseTheme();
+        renderNormalView();
+        updateCollegeStats();
+        updateStats();
+    });
+
+    document.getElementById('toggleInstagramBtn').addEventListener('click', () => {
+        currentView = 'instagram';
+        document.getElementById('toggleInstagramBtn').classList.add('active');
+        document.getElementById('toggleNormalBtn').classList.remove('active');
+        document.getElementById('normalView').style.display = 'none';
+        document.getElementById('instagramView').style.display = 'block';
+        switchToInstagramTheme();
+        renderInstagramView();
+        updateCollegeStats();
+        updateStats();
+    });
+
+    // ==================== SEARCH & FILTER ====================
+    const searchInput = document.getElementById('searchInput');
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const refreshBtn = document.getElementById('refreshBtn');
+
+    let debounceTimer;
+    searchInput.addEventListener('input', (e) => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+            searchQuery = e.target.value;
+            if (currentView === 'normal') renderNormalView();
+            else renderInstagramView();
+        }, 300);
+    });
+
+    filterBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            filterBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentFilter = btn.dataset.filter;
+            if (currentView === 'normal') renderNormalView();
+            else renderInstagramView();
+        });
+    });
+
+    refreshBtn.addEventListener('click', () => { 
+        showToast('🔄 Data is already in real-time! No refresh needed.', false);
+    });
+
+    document.getElementById('collegeStatCard').addEventListener('click', showCollegeDetails);
+
+    // ==================== LOGIN ====================
+    loginBtn.addEventListener('click', handleEncryptedLogin);
+    passwordInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') handleEncryptedLogin(); });
+    verifyPatternBtn.addEventListener('click', verifyPatternLocally);
+    resetPatternBtn.addEventListener('click', resetPattern);
+    logoutBtn.addEventListener('click', () => {
+        if (unsubscribeRegular) unsubscribeRegular();
+        if (unsubscribeInstagram) unsubscribeInstagram();
+        safeSetSession('client_logged_in', 'false');
+        preAuthContainer.style.display = 'flex';
+        passwordOverlay.style.display = 'none';
+        patternOverlay.style.display = 'none';
+        clientPortal.style.display = 'none';
+        passwordInput.value = '';
+        preAuthEmailInput.value = '';
+        preAuthOtpInput.value = '';
+        preAuthOtpSection.style.display = 'none';
+        preAuthError.innerHTML = '';
+        loginError.innerText = '';
+        resetPattern();
+    });
+
+    document.querySelector('.close-modal')?.addEventListener('click', closeImageModal);
+    window.addEventListener('click', (e) => { if (e.target === document.getElementById('imageModal')) closeImageModal(); });
+    window.addEventListener('click', (e) => { if (e.target === document.getElementById('collegeModal')) closeCollegeModal(); });
+
+    createPatternGrid();
+
+    if (safeGetSession('client_logged_in') === 'true') {
+        preAuthContainer.style.display = 'none';
+        clientPortal.style.display = 'block';
+        switchToDatabaseTheme();
+        startFirebaseRealtimeSync();
+    }
+
+    loadAuthorizedEmails();
+
+    console.log('🔥 Client Portal with Firebase Realtime Ready! Login history will be saved to Firebase.');
+</script>
+</body>
+</html>
